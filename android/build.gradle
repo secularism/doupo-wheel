@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' version '9.2.1' }
+android {
+ namespace 'game.wheel'
+ compileSdk 36
+ defaultConfig { applicationId 'game.wheel.doupo'; minSdk 26; targetSdk 36; versionCode 40; versionName '4.0' }
+ sourceSets.main.assets.srcDir file('build/gameAssets')
+}
+tasks.register('bundleGame',Copy){ from '../dist/index.html'; into layout.buildDirectory.dir('gameAssets');doFirst { assert file('../dist/index.html').exists() } }
+preBuild.dependsOn bundleGame
+

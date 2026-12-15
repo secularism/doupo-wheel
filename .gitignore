@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+test-results/
+*.log
+*.local
+android/.gradle/
+android/build/
+android/local.properties
+android/.idea/
+
+# Local releases, migration workspace and machine-specific files
+/archive/
+.env
+.env.*
+*.jks
+*.keystore
+project.private.config.json

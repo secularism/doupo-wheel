@@ -1,0 +1,1278 @@
+import { houseReport } from '../story/school.js';
+import { lineageOf, inscription } from '../engine/heritage.js';
+import { showVessel } from './vessel.js';
+import { worldReport } from '../engine/world.js';
+import { drawMap } from './map.js';
+import { landscapes, atlas } from './landscapes.js';
+import { Library } from './../data/library.js';
+import { sectors, drawFace, TURN, rotateIntoTurn, pace, spinDistance, targetSector } from './wheel.js';
+import { store, decode, encode, revision } from '../platform/save.js';
+import { zone } from '../story/timeline.js';
+import { assessment } from '../engine/assessment.js';
+import { WheelLife as current } from './../engine/index.js';
+let WheelLife = current,
+  trial = null;
+function applyAngle(value) {
+  rotation = value;
+  rotor.style.transform = 'rotate(' + rotation + 'rad)';
+}
+const byId = (id) => document.getElementById(id);
+const face = byId('dial'),
+  rotor = byId('rotor'),
+  baseCanvas = byId('disk');
+const topic = byId('topic'),
+  answer = byId('answer'),
+  restart = byId('restart');
+const numZh = (n) => '零一二三四五六七八九'[n] || n;
+let life,
+  mode,
+  entry,
+  winner,
+  parts,
+  rotation,
+  frameId = 0;
+function fitBox(id, size, min = 1.5) {
+  const e = byId(id);
+  e.style.fontSize = size + 'cqw';
+  while (size > min && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) {
+    size -= 0.13;
+    e.style.fontSize = size + 'cqw';
+  }
+}
+function paint(s, fx = '', label = '') {
+  const need = WheelLife.need(s),
+    rn = WheelLife.realm(s),
+    active = s.rank >= 0,
+    boost = WheelLife.rate(s) - 100;
+  const baseWho = s.species || s.clan || s.route;
+  const who = baseWho + (WheelLife.beast(s) && s.sex ? '（' + s.sex + '）' : '');
+  byId('ident').textContent = [who || '斗破苍穹', s.age !== null ? s.age + '岁' : '', rn]
+    .filter(Boolean)
+    .join('  ·  ');
+  byId('energy').textContent =
+    s.emperor && !s.upper
+      ? '斗帝'
+      : active
+        ? (s.upper ? '灵力 ' : '修为 ') + s.exp + ' / ' + need
+        : !baseWho
+          ? '山河寻踪'
+          : s.origin || s.family || '';
+  fitBox('info', 4.25);
+  byId('progress').style.width =
+    (s.emperor && !s.upper ? 100 : need ? Math.min(100, (s.exp / need) * 100) : 0) + '%';
+  const signed = (n) => (n < 0 ? '－' : '＋') + Math.abs(n);
+  const line = WheelLife.redline(s),
+    wait = WheelLife.yearsLeft(s);
+  const goal = ['斗者', '斗师', '大斗师', '斗灵', '斗王', '斗皇', '斗宗'][s.rank];
+  const stats = [
+    s.upper
+      ? '诛魔点 ' + s.merit
+      : line && !s.ended
+        ? goal + '限龄 ' + line + '岁'
+        : wait
+          ? '冲帝还需' + wait + '年'
+          : '',
+    boost ? '修炼' + signed(boost) + '%' : '',
+    s.pass ? '破境' + signed(s.pass) : '',
+    s.scars ? '暗伤×' + s.scars : '',
+    s.armor ? '防御' + signed(s.armor) : '',
+    s.power ? '战力＋' + s.power : '',
+    s.ward ? '免死×' + s.ward : '',
+  ];
+  const trial =
+    !s.ended && ['promote', 'ascend', 'greatUp'].includes(entry?.slot.id) && !fx
+      ? '本次突破率 ' + entry.options[0].weight + '%　失败 ' + (100 - entry.options[0].weight) + '%'
+      : '';
+  byId('perks').textContent = s.route
+    ? stats.filter(Boolean).join('　')
+    : s.mode
+      ? [s.mode, s.difficulty].filter(Boolean).join(' · ')
+      : '八种出身　·　十二志向　·　百世因缘';
+  fitBox('perks', 3.42);
+  const tags = [
+    ...(s.traits || []),
+    s.reborn && '重塑肉身',
+    s.region,
+    s.vocation && s.vocation + '·' + s.renown36 + '功',
+    s.academy36 && '化形入学',
+    s.guest36 && s.guest36 + '客卿',
+    s.oath ? '生死之交·萧炎' : '',
+    s.triad ? '盟友·紫妍' : '',
+    s.coKill ? '共斩魂天帝' : '',
+    s.frontSaved ? '保全联军' : '',
+    s.hasOrigin ? '封存源气' : '',
+    s.beastKing ? '一域兽王' : '',
+    s.office ? s.office + '·声望' + s.standing : '',
+    s.owned,
+    s.successor ? '传承有继' : s.protege,
+    s.extraYears && line ? '延寿' + s.extraYears + '年' : '',
+    s.position,
+    s.blood ? (s.blood === 10 ? '神品血脉' : numZh(s.blood) + '品血脉') : '',
+    s.yanDead ? '萧炎陨落' : s.enmity ? '萧炎旧怨×' + s.enmity : '',
+    s.hall ? '魂殿' : s.coalition ? '抗魂联军' : '',
+    s.jade && s.jade !== '萧家' ? '古玉·' + s.jade : '',
+    s.yaoDest ? '药尘·' + s.yaoDest : '',
+    s.order,
+    s.house,
+    s.avatar,
+    s.fatherSaved ? '救下萧战' : '',
+    s.yaoSaved ? '药族幸存' : '',
+    ...s.loot.slice(-2),
+  ];
+  const feature = [
+    ...tags,
+    s.disciple ? '药老弟子' : s.ringOwner ? '骨炎戒' : '',
+    s.bloodAwake ? '帝血觉醒' : '',
+    s.yanFriend && !s.oath ? '挚友·萧炎' : '',
+    s.friend ? '挚友·' + s.friend : '',
+    s.lover,
+    s.arrayKey ? '异火阵印' : '',
+    s.clanSafe ? '萧族存续' : '',
+    s.emperorMark ? '古帝传承' : '',
+    s.clanRelic ? '祖传源气' : '',
+    s.body,
+    s.method,
+    s.pill ? numZh(s.pill) + '品炼药师' : '',
+    s.soul ? WheelLife.spirit(s) + '灵魂' : '',
+    s.form ? '已化形' : '',
+    ...s.fires,
+    ...s.skills.map((x) => x.name),
+    ...s.flags.filter((x) => !['雷劫', '可炼化', '续命', '源气'].includes(x)),
+  ];
+  if (s.rank >= 5 && !WheelLife.beast(s))
+    feature.push(s.rank >= 8 ? '空间之力' : s.rank >= 7 ? '踏空' : '斗气化翼');
+  const tray = byId('skills');
+  tray.innerHTML = '';
+  for (const t of [...new Set(feature.filter(Boolean))].slice(0, 18)) {
+    const tag = document.createElement('span');
+    tag.textContent = t;
+    tray.appendChild(tag);
+  }
+  let fs = 3.3;
+  tray.style.fontSize = fs + 'cqw';
+  const h = byId('head');
+  while (fs > 1.4 && h.scrollHeight > h.clientHeight + 1) {
+    fs -= 0.12;
+    tray.style.fontSize = fs + 'cqw';
+  }
+  const [chapter, plot, track, period] = WheelLife.titleAt(s);
+  byId('arc').textContent = track + (chapter ? ' · ' + chapter : '');
+  byId('when').textContent = period;
+  byId('plot').textContent =
+    s.year == null ? '转动轮盘抽取出身与时代，遇到 ★ 可自主选择。' : plot || '时间线未定';
+  fitBox('chapter', 3.68);
+  const story = byId('story'),
+    bodyText = byId('plot');
+  let size = 3.85;
+  bodyText.style.fontSize = size + 'cqw';
+  while (size > 2.4 && story.scrollHeight > story.clientHeight + 1) {
+    size -= 0.1;
+    bodyText.style.fontSize = size + 'cqw';
+  }
+  const effect = byId('effect');
+  const pfx = fx.split(' · ').filter((t) => t && !label.includes(t) && !/^\d+岁$/.test(t));
+  const xpHint =
+    fx && active && label.includes('修为')
+      ? s.exp >= need
+        ? wait
+          ? '尚需沉淀 ' + wait + ' 年'
+          : '修为已满，可冲关'
+        : '距突破还差 ' + (need - s.exp) + ' 修为'
+      : '';
+  const choiceHint = !s.ended && entry?.slot.choose && !fx ? '【关键抉择】点击轮盘自主决断' : '';
+  effect.textContent = s.ended
+    ? s.ending === label
+      ? ''
+      : s.ending
+    : choiceHint || trial || pfx.join(' · ') || xpHint;
+  fitBox('effect', 3.58, 2.4);
+}
+function showAnswer(t) {
+  if (answer.textContent === t && answer.style.fontSize) return;
+  answer.textContent = t;
+  answer.classList.add('balanced');
+  const em = Array.from(t).reduce((a, c) => a + (/[\d\.]/.test(c) ? 0.6 : 1), 0);
+  answer.style.fontSize = (em <= 13.3 ? 6.4 : em <= 15.5 ? 5.6 : Math.min(5.75, 162 / em)) + 'cqw';
+}
+function showDeck() {
+  entry = life.peek();
+  if (!entry) return;
+  mode = 'ready';
+  winner = -1;
+  face.classList.remove('settled-glow');
+  parts = sectors(
+    entry.options.map(({ option, weight }) => ({ label: option.label, dialLabel: option.dial, weight })),
+  );
+  topic.textContent = (entry.slot.choose ? '★ ' : '') + entry.slot.title;
+  topic.parentElement.style.fontSize = Math.min(5.0, 68 / (topic.textContent.length + 0.4)) + 'cqw';
+  face.setAttribute('aria-label', entry.slot.title + '，转动轮盘');
+  face.setAttribute('aria-disabled', 'false');
+  showAnswer(
+    entry.slot.choose
+      ? life.count
+        ? '点击决断'
+        : '轻触轮盘，选择此生'
+      : life.count
+        ? '？？？'
+        : '轻触轮盘，开启此生',
+  );
+  applyAngle(Math.PI / 2);
+  drawFace(baseCanvas, parts);
+  paint(life.state);
+}
+
+const UX = (() => {
+  const $ = byId;
+  let speed = 0,
+    toastTimer = 0,
+    logs = [],
+    seen = new Set(),
+    lastTheme = '';
+  try {
+    seen = new Set(JSON.parse(store.getItem('doupo3.collection') || '[]'));
+  } catch (e) {}
+  const save = () => {
+    try {
+      if (trial) return;
+      store.setItem('doupo3.collection', JSON.stringify([...seen]));
+    } catch (e) {}
+  };
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $('toast').classList.remove('show');
+  }
+  function toast(kind, title, ms = 1600) {
+    if (speed === 2) return;
+    clearTimeout(toastTimer);
+    $('toastType').textContent = kind;
+    $('toastTitle').textContent = title;
+    $('toast').classList.add('show');
+    toastTimer = setTimeout(hideToast, ms);
+  }
+  function scene(s) {
+    let name = s.upper ? '大千世界' : (s.route ? zone(s) : s.origin) || s.family || '斗气大陆';
+    let theme =
+      name === '中州'
+        ? 'central'
+        : s.upper
+          ? 'upper'
+          : /沙漠|石漠|蛇/.test(name)
+            ? 'desert'
+            : /黑角|魂|九幽|冥/.test(name)
+              ? 'dark'
+              : /古龙|兽域|天目|莽荒|魔兽/.test(name)
+                ? 'wild'
+                : 'realm';
+    if (theme === lastTheme) return;
+    lastTheme = theme;
+    $('landscape').src = landscapes[theme];
+    document.body.style.setProperty('--scene', `url("${landscapes[theme]}")`);
+    $('sheet').setAttribute('data-theme', theme);
+  }
+  function snapshot(s) {
+    return {
+      rank: s.rank,
+      upper: s.upper,
+      upperRank: s.upperRank,
+      emperor: s.emperor,
+      realm: WheelLife.realm(s),
+      fires: [...s.fires],
+      blood: s.bloodAwake,
+      form: s.form,
+      grade: s.grade,
+      pill: s.pill,
+      loot: [...s.loot],
+    };
+  }
+  function result(before, s, e, label) {
+    let rn = WheelLife.realm(s);
+    logs = life.lines;
+    for (let x of [
+      ...s.fires.map((x) => '异火 · ' + x),
+      ...s.loot.map((x) => '宝物 · ' + x),
+      ...s.skills.map((x) => '能力 · ' + x.name),
+      ...(rn ? ['境界 · ' + rn] : []),
+    ])
+      seen.add(x);
+    if (s.ended) seen.add('结局 · ' + s.ending);
+    save();
+    scene(s);
+    let fire = s.fires.find((x) => !before.fires.includes(x));
+    const majorRank =
+      s.upper !== before.upper ||
+      s.emperor !== before.emperor ||
+      s.upperRank > before.upperRank ||
+      (s.rank > before.rank && [1, 3, 5, 6, 7, 8, 10, 11].includes(s.rank));
+    if (s.ended) {
+      toast('人生终章', s.ending || '尘埃落定', 2400);
+    } else if (fire) {
+      toast('异火收服', fire, 2000);
+    } else if (majorRank) {
+      toast('境界突破', rn, 1800);
+    } else if ((s.bloodAwake && !before.blood) || (s.form && !before.form)) {
+      toast('特殊觉醒', label, 1600);
+    } else if (e.slot.id === 'mantra' && s.grade > before.grade) {
+      toast('焚诀进化', s.method, 1600);
+    } else if (s.pill > before.pill && s.pill >= 7) {
+      toast('炼药宗师', label, 1500);
+    }
+  }
+  function openModal(id) {
+    $(id).hidden = false;
+    $(id).querySelector('.modal-scroll').scrollTop = 0;
+    $(id).querySelector('button').focus();
+  }
+  function closeModal(id) {
+    if (!$(id).hidden) {
+      $(id).hidden = true;
+      face.focus();
+    }
+  }
+  function panel(title, body) {
+    stopAuto();
+    $('panelBody').parentElement.scrollTop = 0;
+    $('panelTitle').textContent = title;
+    $('panelBody').textContent = body;
+    openModal('panel');
+  }
+  $('speed').onclick = () => {
+    speed = (speed + 1) % 3;
+    $('speed').textContent = ['普通', '快速', '瞬转'][speed];
+  };
+  $('closePanel').onclick = () => closeModal('panel');
+  $('panel').addEventListener('click', (e) => {
+    if (e.target === $('panel')) closeModal('panel');
+  });
+  $('closeChoice').onclick = () => closeModal('choiceModal');
+  $('choiceModal').addEventListener('click', (e) => {
+    if (e.target === $('choiceModal')) closeModal('choiceModal');
+  });
+  $('profile').onclick = () => {
+    let s = life.state,
+      b = WheelLife.beast(s);
+    const lines = [
+      '【身份】' +
+        (s.species || s.clan || s.route || '未定') +
+        (b && s.sex ? '（' + s.sex + '）' : '') +
+        (s.era ? ' · ' + s.era : ''),
+      '【境界】' + (WheelLife.realm(s) || '未入流') + (s.age == null ? '' : ' · ' + s.age + '岁'),
+      s.origin ? '【出身/栖息】' + s.origin : '',
+      s.office ? '【身份地位】' + s.office + '（声望 ' + s.standing + '）' : '',
+      s.body ? '【特殊体质】' + s.body : '',
+      s.method ? '【主修功法】' + s.method : '',
+      s.pill ? '【炼药术】' + numZh(s.pill) + '品炼药师' : '',
+      s.soul ? '【灵魂境界】' + WheelLife.spirit(s) : '',
+      s.upper
+        ? '【大千履历】' +
+          (s.house || '散修') +
+          (s.avatar ? ' · ' + s.avatar : '') +
+          ' · 诛魔点 ' +
+          s.merit
+        : '',
+      '【核心属性】修炼 ' +
+        WheelLife.rate(s) +
+        '% ｜ 破境 ' +
+        (s.pass >= 0 ? '+' : '') +
+        s.pass +
+        ' ｜ 战力 +' +
+        s.power +
+        ' ｜ 防御 ' +
+        (s.armor >= 0 ? '+' : '') +
+        s.armor +
+        ' ｜ 感知 ' +
+        s.sense +
+        ' ｜ 免死 ×' +
+        s.ward +
+        (s.scars ? ' ｜ 暗伤 ×' + s.scars : ''),
+      '【收服异火】' + (s.fires.join('、') || '无'),
+      '【斗技与天赋】' + (s.skills.map((x) => x.name).join('、') || '无'),
+      '【宝物与丹药】' + (s.loot.join('、') || '无'),
+      s.yanFriend || s.friend || s.lover || s.protege
+        ? '【羁绊与传承】' +
+          [
+            s.yanFriend ? '萧炎(挚友)' : '',
+            s.friend ? '挚友:' + s.friend : '',
+            s.lover ? '伴侣:' + s.lover : '',
+            s.protege ? '传承:' + s.protege : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : '',
+      '【轮盘次数】' + life.count + ' 轮',
+      s.ending ? '【最终归宿】' + s.ending : '',
+    ].filter(Boolean);
+    panel(s.ended ? '人生总览' : '人物档案', lines.join('\n'));
+  };
+  $('journal').onclick = () =>
+    panel('人生纪事（共 ' + logs.length + ' 幕）', logs.join('\n\n') || '命运尚未展开');
+  $('collection').onclick = () => {
+    const groups = { 结局: [], 异火: [], 境界: [], 能力: [], 宝物: [] };
+    for (const item of [...seen].sort()) {
+      const [k, v] = item.split(' · ');
+      if (groups[k]) groups[k].push(v);
+    }
+    const sections = Object.entries(groups).map(
+      ([k, arr]) => `■ ${k}（已解锁 ${arr.length} 项）\n${arr.length ? arr.join('、') : '暂无'}`,
+    );
+    panel('万物图鉴 · 总计 ' + seen.size + ' 项', sections.join('\n\n'));
+  };
+  return {
+    seen,
+    save,
+    panel,
+    restore() {
+      logs = life.lines;
+    },
+    snapshot,
+    result,
+    scene,
+    openModal,
+    closeModal,
+    reset() {
+      hideToast();
+      closeModal('panel');
+      closeModal('choiceModal');
+      logs = [];
+      lastTheme = '';
+    },
+    speed: () => [1, 3, 1000][speed],
+    modalOpen: () => !$('choiceModal').hidden || !$('panel').hidden,
+  };
+})();
+
+function openChoiceModal() {
+  stopAuto();
+  const list = byId('choiceList');
+  byId('choiceTitle').textContent = entry.slot.title;
+  byId('choiceWhy').textContent = entry.slot.why || '做出你的命运抉择：';
+  list.innerHTML = '';
+  if (entry.slot.id === 'camp' && life.state.pill && life.state.herbs) showVessel(list, life.state);
+  entry.options.forEach(({ option }, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-btn';
+    let fx = '';
+    fx = WheelLife.preview(life.state, option);
+    const strong = document.createElement('strong');
+    strong.textContent = option.label;
+    const small = document.createElement('small');
+    small.textContent =
+      [...new Set([option.desc, fx].filter(Boolean).flatMap((text) => text.split(' · ')))].join(' · ') ||
+      '点击选择';
+    btn.appendChild(strong);
+    btn.appendChild(small);
+    btn.onclick = () => {
+      UX.closeModal('choiceModal');
+      life.choose(idx);
+      spinToChosen(true);
+    };
+    list.appendChild(btn);
+  });
+  if (entry.slot.id === 'explore' && WheelLife === current) drawMap(list, entry, life.state);
+  UX.openModal('choiceModal');
+}
+
+function spinToChosen(fast = false) {
+  mode = 'spinning';
+  face.setAttribute('aria-disabled', 'true');
+  const random = WheelLife.random,
+    chosen = entry.index,
+    slice = parts[chosen];
+  const center = slice.start + (slice.end - slice.start) * (0.23 + 0.54 * random());
+  const travel =
+    (fast ? 1 : 3 + Math.floor(random() * 3)) * TURN + rotateIntoTurn(-center - Math.PI / 2);
+  const spin = fast ? 32 : pace[Math.floor(random() * pace.length)],
+    start = performance.now();
+  function step(now) {
+    const k = Math.min(
+      spin,
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? spin
+        : Math.max(0, (now - start) * 0.03 * UX.speed()),
+    );
+    const t = Math.max(0, (k - 5) / (spin - 5));
+    applyAngle(Math.PI / 2 + travel * spinDistance(t));
+    const ix = targetSector(parts, rotation);
+    showAnswer(k < 5 ? '？？？' : parts[ix].label);
+    if (k < spin) {
+      frameId = requestAnimationFrame(step);
+      return;
+    }
+    frameId = 0;
+    if (ix !== chosen) throw Error('停针与选中扇区不符');
+    winner = ix;
+    const before = UX.snapshot(life.state);
+    life.commit();
+    mode = life.state.ended ? 'finished' : 'settled';
+    if (life.state.fallen && !life.state.ended && life.step.value?.id === 'soulChoice')
+      entry.effect = '肉身陨落，残魂未散';
+    drawFace(baseCanvas, parts, winner);
+    face.classList.add('settled-glow');
+    paint(life.state, entry.effect, parts[winner].label);
+    const next = life.state.ended ? byId('effect').textContent : '转下一盘';
+    face.setAttribute(
+      'aria-label',
+      [topic.textContent, parts[winner].label, next].filter(Boolean).join('，'),
+    );
+    face.setAttribute('aria-disabled', 'false');
+    UX.result(before, life.state, entry, parts[winner].label);
+    after36(before);
+  }
+  frameId = requestAnimationFrame(step);
+}
+
+function play() {
+  if (UX.modalOpen()) return;
+  if (mode === 'finished') {
+    summary();
+    return;
+  }
+  if (mode === 'spinning' || mode === 'finished') return;
+  if (mode === 'settled') showDeck();
+  if (entry?.slot.choose) {
+    openChoiceModal();
+    return;
+  }
+  spinToChosen(false);
+}
+function fresh(mark = '') {
+  stopAuto();
+  UX.reset();
+  cancelAnimationFrame(frameId);
+  frameId = 0;
+  WheelLife = current;
+  life = new WheelLife.Life(undefined, mark, book.history[0]?.legacy || '', book.history[0]?.ancestry);
+  mode = 'ready';
+  showDeck();
+  UX.scene(life.state);
+}
+face.addEventListener('click', () => {
+  if (autoMode) stopAuto();
+  else play();
+});
+face.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' || ev.code === 'Space') {
+    ev.preventDefault();
+    if (!ev.repeat) {
+      if (autoMode) stopAuto();
+      else play();
+    }
+  }
+});
+const W36 = WheelLife,
+  key36 = 'doupo.40.save',
+  $ = byId;
+let book = { lives: 0, points: 0, marks: [], history: [], badges: [], worlds: [] },
+  autoMode = '',
+  timer36,
+  blocked = false;
+const label36 = {
+  丹心: '感知＋2',
+  余烬: '修炼＋7%',
+  兽魂: '防御＋9',
+  道心: '破境＋4',
+  故人: '免死一次',
+  商印: '商金＋30',
+};
+const paths36 = (s) =>
+  [
+    s.yanDead,
+    s.sealedJade,
+    s.clanSafe,
+    s.ringOwner,
+    s.cloudSafe,
+    s.nalanWon,
+    s.peace,
+    s.coKill || s.sealResult,
+    s.order === '魂帝统治',
+    s.takenPill,
+    s.snakePact,
+    s.skills.some((x) => x.name === '龙凰血脉'),
+  ].flatMap((v, i) => (v ? [W36.lines36[i]] : []));
+const badges = [
+  ['莫欺少年穷', '由斗之气修至斗圣', (s) => s.rank >= 11 && s.route === '人类'],
+  ['云岚不灭', '赶在云棱下山之前', (s) => s.cloudSafe],
+  ['萧家守护神', '救出萧战', (s) => s.fatherSaved],
+  ['丹道巅峰', '晋升九品', (s) => s.pill >= 9],
+  ['万火朝宗', '凝成帝炎', (s) => s.fires.includes('帝炎')],
+  ['前世今生', '开启轮回秘境', (s) => s.remember],
+  ['双帝并世', '与萧炎并肩决战', (s) => s.sealResult || s.coKill],
+  ['万毒不侵', '凝成毒丹', (s) => s.skills.some((x) => x.name === '毒丹凝成')],
+  ['龙凰至尊', '获得龙凰血脉', (s) => paths36(s).includes('龙凰降世')],
+  ['化干戈为玉帛', '让两家撤去战帖', (s) => s.peace],
+  ['三火归一', '领悟三火或更强火莲', (s) => s.lotus >= 3],
+  ['桃李天下', '以薪火之志传道', (s) => (s.vocation === '薪火' && s.renown36 >= 3) || s.heir36],
+  ['富甲天下', '同时持有一百商金', (s) => s.silver >= 100],
+  ['一诺千金', '积累六十情分', (s) => Object.values(s.bonds).some((n) => n >= 60)],
+  ['药老的好徒弟', '拜药尘为师并成为七品丹师', (s) => s.disciple && s.pill >= 7],
+  ['一代兽王', '夺得王位', (s) => s.beastKing],
+  ['帝路逆转', '萧炎陨落后成帝', (s) => s.yanDead && s.emperor],
+  ['大千过客', '跨越位面', (s) => s.upper],
+  ['百世轮回', '完整走过百世', () => book.lives >= 100],
+  ['故人长在', '终局仍有传承', (s) => s.ended && s.successor],
+  ['四图合璧', '拼合妖火残图', (s) => s.pieces >= 4],
+  ['一世独行', '散修身份修成斗圣', (s) => s.rank === 11 && s.path === '散修' && !s.disciple],
+  ['逆天改命', '凡人无帝血成帝', (s) => s.emperor && s.route === '人类' && !s.clan],
+  ['云岚新主', '保住宗门后重整山门', (s) => s.cloudMaster],
+  ['执掌分殿', '在暗殿完成三次功业', (s) => s.hall && s.vocation === '暗殿' && s.renown36 >= 3],
+  ['旧日荣光', '得到中州势力邀请', (s) => s.guest36],
+  ['五色莲台', '领悟五色火莲', (s) => s.lotus === 5],
+  ['纳兰一剑', '助嫣然胜出', (s) => s.nalanWon],
+  ['冰皇故交', '与海波东相识', (s) => s.bonds.海波东 >= 30],
+  ['蛇族之盟', '护女王进化', (s) => s.snakePact],
+];
+function open36(title) {
+  UX.panel(title, '');
+  return $('panelBody');
+}
+function el36(tag, text, box = $('panelBody')) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  box.append(el);
+  return el;
+}
+function section36(title, text) {
+  el36('h4', title);
+  el36('section', text);
+}
+function buttons36(items) {
+  const row = el36('div', '');
+  row.className = 'row36';
+  for (const [label, action] of items) {
+    const b = el36('button', label, row);
+    b.onclick = action;
+  }
+}
+function download36(name, content, type) {
+  if (window.WheelFiles) {
+    const reader = new FileReader();
+    reader.onload = () =>
+      window.WheelFiles.save(name.endsWith('.json') ? 'json' : 'txt', reader.result.split(',')[1]);
+    reader.onerror = () => alert('导出失败');
+    reader.readAsDataURL(new Blob([content], { type }));
+    return;
+  }
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function dump36() {
+  return encode(life, book, [...UX.seen]);
+}
+function persist() {
+  if (trial) {
+    $('saved').textContent = '试玩 · 第 ' + life.count + ' 轮';
+    return;
+  }
+  if (blocked) return;
+  try {
+    store.setItem(key36, dump36());
+    $('saved').textContent = life.state.ended
+      ? '此生已归档'
+      : (WheelLife === current ? '已存' : '旧局 ' + revision(life) / 10) + ' · 第 ' + life.count + ' 轮';
+  } catch {
+    $('saved').textContent = '未能保存 · 请导出';
+  }
+}
+const parse36 = decode;
+function install36(data) {
+  stopAuto();
+  UX.reset();
+  cancelAnimationFrame(frameId);
+  frameId = 0;
+  WheelLife = data.rules;
+  life = data.run;
+  book = data.book;
+  for (const value of data.seen) UX.seen.add(value);
+  UX.save();
+  UX.restore();
+  UX.scene(life.state);
+  if (life.state.ended) {
+    mode = 'finished';
+    entry = null;
+    parts = sectors([
+      { label: '此生终章', weight: 1 },
+      { label: '查看人生卡', weight: 1 },
+    ]);
+    winner = -1;
+    applyAngle(Math.PI / 2);
+    drawFace(baseCanvas, parts);
+    topic.textContent = '此生终章';
+    showAnswer(life.state.ending);
+    paint(life.state);
+    face.setAttribute('aria-label', '查看人生卡');
+    summary();
+  } else showDeck();
+  blocked = false;
+  persist();
+}
+function stopAuto() {
+  clearTimeout(timer36);
+  autoMode = '';
+  $('auto').textContent = '自动';
+}
+function autoNext() {
+  if (!autoMode || UX.modalOpen() || mode === 'finished') return stopAuto();
+  if (mode === 'spinning') return;
+  if (mode === 'settled') showDeck();
+  if (entry.slot.choose) {
+    stopAuto();
+    openChoiceModal();
+    return;
+  }
+  const danger = entry.options.some((x) => x.option.f.death),
+    id = entry.slot.id;
+  if (
+    autoMode !== '到底' &&
+    (danger ||
+      /^(fireName|firePrep|refine|cure|awake|ascend|war|merge|resolve36|duel36|cloudRoll|memory)$/.test(
+        id,
+      ) ||
+      (autoMode === '突破' && ['promote', 'greatUp'].includes(id)))
+  ) {
+    stopAuto();
+    showAnswer('已暂停 · 点击继续');
+    return;
+  }
+  play();
+}
+$('auto').onclick = () => {
+  if (autoMode) {
+    stopAuto();
+    return;
+  }
+  if (mode === 'finished') return summary();
+  open36('自动转轮');
+  section36('始终由你做决定', '遇到自主选择自动暂停。再次点击“暂停”可随时停止。瞬转速度适合长局。');
+  for (const [label, k] of [
+    ['到下一次突破', '突破'],
+    ['到关键剧情或危机', '剧情'],
+    ['到终局，仅停在自主选择', '到底'],
+  ])
+    buttons36([
+      [
+        label,
+        () => {
+          UX.closeModal('panel');
+          autoMode = k;
+          $('auto').textContent = '暂停';
+          autoNext();
+        },
+      ],
+    ]);
+};
+function report36(s) {
+  const name = s.species || s.clan || s.route,
+    world = paths36(s),
+    friend = Object.entries(s.bonds)
+      .filter(([n, v]) => v >= 25 && n !== s.path)
+      .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const grade = s.upper
+    ? '破界而行'
+    : s.emperor
+      ? '万古流芳'
+      : s.rank >= 8
+        ? '名震中州'
+        : s.renown36 >= 3
+          ? '初心不负'
+          : s.rank >= 5
+            ? '名动一方'
+            : '浮生一梦';
+  const regret =
+    s.poisonQuest && !s.skills.some((x) => x.name === '毒丹凝成')
+      ? '毒丹未成'
+      : s.yanDead
+        ? '乌坦故人已逝'
+        : s.vocation && s.renown36 < 3
+          ? '未竟' + s.vocation + '之志'
+          : s.fires.length >= 2 && !s.lotus
+            ? '异火未能相融'
+            : '此心无憾';
+  return {
+    legacy: s.ending,
+    ancestry: lineageOf(s),
+    text: [
+      grade + ' · ' + name + ' · ' + (s.age ?? '未知') + '岁',
+      W36.realm(s) + '　' + (s.office || s.origin || '漂泊四方'),
+      '志向　' + (s.vocation || '随缘') + '　丹术　' + (s.pill ? s.pill + '品' : '未入门'),
+      '异火　' + (s.fires.join('、') || '无'),
+      '故人　' + (friend || s.friend || '独行') + '　传承　' + (s.protege || '无'),
+      '因果　' + (world.join('、') || '随世浮沉'),
+      ...(s.oldSect
+        ? [
+            '旧门　' +
+              (s.oldSect.verdict || '未决') +
+              ' · 门势 ' +
+              s.oldSect.power +
+              ' · 信任 ' +
+              s.oldSect.trust,
+          ]
+        : []),
+      '回望　' + regret,
+      '归宿　' + s.ending,
+    ].join('\n'),
+  };
+}
+function after36(before) {
+  const s = life.state;
+  if (s.ended) {
+    book.lives++;
+    book.points += Math.max(3, s.rank + 3 * s.renown36 + 2 * s.fires.length);
+    book.history.unshift(report36(s));
+    book.history.length = Math.min(8, book.history.length);
+    for (const [n, ok] of Object.entries({
+      丹心: s.pill >= 3,
+      余烬: s.fires.length,
+      兽魂: W36.beast(s),
+      道心: s.rank >= 7,
+      故人: s.friend || s.yanFriend || s.successor,
+      商印: s.silver >= 40,
+    }))
+      if (ok && !book.marks.includes(n)) book.marks.push(n);
+  }
+  for (const [name, , test] of badges)
+    if (!book.badges.includes(name) && test(s)) book.badges.push(name);
+  for (const n of paths36(s)) if (!book.worlds.includes(n)) book.worlds.push(n);
+  persist();
+  if (s.ended) {
+    stopAuto();
+    summary();
+    return;
+  }
+  if (
+    autoMode &&
+    autoMode !== '到底' &&
+    (s.fires.length > before.fires.length || (s.bloodAwake && !before.blood) || (s.form && !before.form))
+  )
+    stopAuto();
+  if (autoMode) timer36 = setTimeout(autoNext, UX.speed() > 5 ? 85 : 330);
+}
+$('goals').onclick = () => {
+  const s = life.state,
+    v = W36.vocations[s.vocation];
+  open36('机缘与志业');
+  if (s.vocation && revision(life) >= 37)
+    section36(
+      '山野休整',
+      `灵草 ${s.herbs}　灵丹 ${s.elixirs}　山门 ${s.sect} 阶　弟子 ${s.pupil} 阶\n每五次常规修行有一次休整，可炼丹、经营山门或培养弟子。`,
+    );
+  if (s.vocation && s.chapter36 < 4 && WheelLife === current) {
+    const a = assessment(s);
+    section36(
+      '下一章考核 · ' + a.chance + '%',
+      a.basis +
+        '　加成 ' +
+        a.bonus +
+        ' 个百分点。商队协助后成功率 ' +
+        assessment(s, true).chance +
+        '%。',
+    );
+  }
+  section36(
+    (s.vocation || (s.chapter36 === 4 ? '随缘' : '尚未立志')) + '　·　商金 ' + s.silver,
+    v
+      ? `志业 ${s.renown36} / 3　已历 ${s.chapter36} / 4 章\n${s.chapter36 < 4 ? '下一章　' + v[s.chapter36] : '终章已过'}\n${v[5]}。四章历练后立功三次可直接归隐。`
+      : s.chapter36 === 4
+        ? '已选择精简支线，按地域与年份触发机缘。'
+        : '转动轮盘抽取出身、时代和天赋。选好修炼去处后，可再选一项终身志向。',
+  );
+  if (s.rank >= 0 && !s.ended)
+    section36(
+      '修行',
+      `${W36.realm(s)}　还需 ${Math.max(0, W36.need(s) - s.exp)} 修为\n${W36.redline(s) ? '破境限龄 ' + W36.redline(s) + ' 岁' : '循序修炼'}　${s.mark ? '前世印记 · ' + s.mark : ''}`,
+    );
+  if (s.body === '厄难毒体')
+    section36(
+      '毒丹之法',
+      s.skills.some((x) => x.name === '毒丹凝成')
+        ? '已凝丹，毒体可控'
+        : W36.materials(s)
+            .map(
+              (v, i) =>
+                (v ? '◆ ' : '◇ ') + ['三种异火或借火之约', '七阶天毒蝎龙兽魔核', '菩提化体涎'][i],
+            )
+            .join('\n') + '\n斗宗后定期寻访，商金可代购。',
+    );
+  section36(
+    '焚诀与火莲',
+    `收服 ${s.fires.length} 种　火莲 ${s.lotus} 重\n` +
+      (s.mantra
+        ? '收服不同异火提升焚诀，融合失败可重试。'
+        : '火属性斗者可寻火。焚诀允许收服五种异火。') +
+      '\n' +
+      s.fires.map((n) => n + ' · ' + (W36.fireInfo[n] || '已炼化')).join('\n'),
+  );
+  section36(
+    '机缘线索',
+    [
+      s.yunProof ? '云岚密信在手，萧家遇袭前可出示。' : '青山镇或三年之约前留意云韵的消息。',
+      '妖火残片 ' +
+        s.pieces +
+        ' / 4 · ' +
+        (s.pieces === 4 ? '可破除妖火幻境。' : '沙漠寻访海波东，或在行商竞宝中补全。'),
+      '塔下另有幼生心炎，错过内院之战仍有机会。',
+    ].join('\n'),
+  );
+  buttons36([
+    ['前往天下', () => $('ties').click()],
+    ['查看成就', collection36],
+  ]);
+};
+$('ties').onclick = () => {
+  const s = life.state;
+  open36('天下与故人');
+  if (s.oldSect) section36('旧门宗谱', houseReport(s.oldSect));
+  if (s.route && revision(life) >= 38) {
+    section36(
+      '驻地 · ' + (s.upper ? '大千世界' : s.region || zone(s)),
+      '加玛　沙漠　黑角域　兽域　中州\n选择志向后，异地大事可选择赶路或留在当地。',
+    );
+    atlas($('panelBody'), s.upper ? '大千世界' : zone(s));
+    if (s.world) section36('故人行迹 · 年度推演', worldReport(s));
+    if (s.discoveries?.length) section36('沿途奇遇', s.discoveries.join(' · '));
+    if (s.visited) section36('山河足迹', s.visited.join(' · '));
+    if (s.hero)
+      section36(
+        '异火行踪',
+        Object.entries(s.hero.owners)
+          .map(([n, v]) => n + '　' + v)
+          .join('\n') || '还没有火种的消息',
+      );
+  }
+  const [arc, plot, track, period] = WheelLife.titleAt(s);
+  section36([track, arc].join(' · '), [period, plot, ...paths36(s)].filter(Boolean).join('\n'));
+  section36('萧炎行迹 · 按剧情节点推演', WheelLife.yanStatus(s));
+  const rows = Object.entries(s.bonds)
+    .sort((a, b) => b[1] - a[1])
+    .map(
+      ([n, v]) => n + '　' + (v >= 60 ? '莫逆' : v >= 30 ? '相知' : v < 0 ? '交恶' : '相识') + '　' + v,
+    );
+  section36('情分 · 满 30 可获回援', rows.join('\n') || '尚未结交故人');
+  section36(
+    '此生因缘',
+    [
+      s.enmity ? '萧炎旧怨 ' + s.enmity + ' 层' : '',
+      s.yanFriend ? '萧炎 · 挚友' : '',
+      s.disciple ? '药尘 · 师父' : '',
+      s.lover,
+      s.protege,
+      s.friend,
+    ]
+      .filter(Boolean)
+      .join('　') || '缘分未至',
+  );
+};
+const oldCollection = $('collection').onclick;
+function collection36() {
+  open36('万物图鉴');
+  buttons36([
+    ['原版藏品 · ' + UX.seen.size, oldCollection],
+    ['异火谱', fireList],
+    [
+      '碧落鼎',
+      () => {
+        const box = open36('碧落鼎 · 三足丹炉');
+        showVessel(box, life.state);
+        section36(
+          '拖动鼎身或按左右键旋转',
+          `丹术 ${life.state.pill} 品　异火 ${life.state.fires.length} 种\n炼丹时在山野休整选择开炉。获得异火后炉光转为赤金。`,
+        );
+        buttons36([['返回图鉴', collection36]]);
+      },
+    ],
+  ]);
+  section36(
+    '世界线　' + book.worlds.length + ' / ' + W36.lines36.length,
+    W36.lines36.map((n) => (book.worlds.includes(n) ? '◆ ' : '◇ ') + n).join('　'),
+  );
+  section36(
+    '成就　' + book.badges.length + ' / ' + badges.length,
+    badges.map(([n, h]) => (book.badges.includes(n) ? '◆ ' + n : '◇ ？？ · ' + h)).join('\n'),
+  );
+}
+function fireList() {
+  open36('异火谱');
+  const names = [...Object.keys(Library.fires), '帝炎'];
+  section36(
+    '收录 ' + names.filter((n) => UX.seen.has('异火 · ' + n)).length + ' / ' + names.length,
+    names
+      .map(
+        (n) =>
+          (UX.seen.has('异火 · ' + n) ? '◆ ' : '◇ ') +
+          n +
+          '　' +
+          (W36.fireInfo[n] || (n === '帝炎' ? '焚诀成帝后尝试凝聚' : '异火机缘')),
+      )
+      .join('\n'),
+  );
+}
+$('collection').onclick = collection36;
+function renew36(mark = '') {
+  if (
+    !life.state.ended &&
+    (life.count || mode === 'spinning') &&
+    !confirm('本世尚未结束。重开将覆盖当前进度，保留图鉴与历代记录。确定重开？')
+  )
+    return;
+  blocked = false;
+  fresh(mark);
+  persist();
+}
+function cycle36() {
+  open36('轮回录 · ' + book.lives + ' 世');
+  section36(
+    '轮回点 ' + book.points,
+    '每世可携带一枚已解锁的印记，无需消耗。每满 30 点可永久唤醒一枚未得印记。新一世有机会进入独立的前世秘境。',
+  );
+  if (book.history[0]?.ancestry)
+    section36(
+      '上一世留下的传承',
+      inscription(book.history[0].ancestry) + '\n立志后可回旧山门，游历古祠可寻遗物。',
+    );
+  if (life.state.ended) buttons36([['查看此生', summary]]);
+  buttons36([['不带印记 · 重开', () => renew36()]]);
+  for (const [n, desc] of Object.entries(label36)) {
+    if (book.marks.includes(n)) buttons36([[n + ' · ' + desc + '　转生', () => renew36(n)]]);
+    else if (book.points >= 30)
+      buttons36([
+        [
+          '解锁 ' + n + ' · ' + desc + '　30 点',
+          () => {
+            if (book.points >= 30 && !book.marks.includes(n)) {
+              book.marks.push(n);
+              book.points -= 30;
+              persist();
+              cycle36();
+            }
+          },
+        ],
+      ]);
+  }
+  section36(
+    '印记来源',
+    '丹心 · 三品丹师　余烬 · 获得异火\n兽魂 · 魔兽出身　道心 · 七阶或斗宗\n故人 · 挚友或后继　商印 · 留存四十商金',
+  );
+  for (const [i, h] of book.history.entries()) section36('第 ' + (book.lives - i) + ' 世', h.text);
+}
+$('cycle').onclick = cycle36;
+restart.onclick = () => renew36();
+function exportText() {
+  download36('人生纪事.txt', [life.lines.join('\n')], 'text/plain;charset=utf-8');
+}
+function summary() {
+  const box = open36('此生终章');
+  const h = report36(life.state),
+    c = document.createElement('canvas');
+  c.width = 840;
+  c.height = 1080;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 840, 1080);
+  g.addColorStop(0, '#243647');
+  g.addColorStop(1, '#0b1121');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 840, 1080);
+  ctx.strokeStyle = '#be985d';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 784, 1024);
+  ctx.strokeRect(37, 37, 766, 1006);
+  const line = (text, y, size, color) => {
+    ctx.font = '600 ' + size + 'px Microsoft YaHei, sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 420, y, 710);
+  };
+  line('斗 破 苍 穹   ·   万 世 轮 回', 118, 26, '#c1a576');
+  line('第 ' + book.lives + ' 世', 203, 46, '#ffe2aa');
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(420, 193, 115 + 14 * i, 0, Math.PI * 2);
+    ctx.strokeStyle = '#cfa66d29';
+    ctx.stroke();
+  }
+  h.text
+    .split('\n')
+    .forEach((t, i) =>
+      line(
+        t,
+        327 + i * (life.state.oldSect ? 76 : 86),
+        i === 0 || i === 7 ? 37 : 30,
+        i === 0 || i === 7 ? '#ffdda1' : '#d7e2e8',
+      ),
+    );
+  line('山 河 寻 踪    /    4.0', 1000, 20, '#c9a96e');
+  const img = el36('img', '', box);
+  img.src = c.toDataURL();
+  img.alt = h.text;
+  if (h.ancestry) section36('留给下一世', inscription(h.ancestry));
+  buttons36([
+    [
+      '保存图片',
+      () => {
+        const a = document.createElement('a');
+        if (window.WheelFiles) return window.WheelFiles.save('png', img.src.split(',')[1]);
+        a.href = img.src;
+        a.download = '此生终章.png';
+        document.body.append(a);
+        a.click();
+        a.remove();
+      },
+    ],
+    ['导出纪事', exportText],
+    ['再入轮回', cycle36],
+  ]);
+}
+function files36() {
+  if (trial) return sampleMenu();
+  open36('存档与纪事');
+  section36(
+    '本机自动续玩',
+    '兼容 3.6、3.7、3.8、3.9 导入，旧局沿用旧规则，重开切换到 4.0。每轮结算后保存。用相同浏览器从原路径打开可自动恢复。移动文件、清理缓存或更换设备前请导出存档。\n当前 ' +
+      life.count +
+      ' 轮 · ' +
+      $('saved').textContent,
+  );
+  buttons36([
+    [
+      '导出存档',
+      () => download36('万世轮回' + revision(life) / 10 + '.json', dump36(), 'application/json'),
+    ],
+    ['导入存档', import36],
+    ['导出纪事', exportText],
+  ]);
+  section36(
+    '操作提示',
+    '轻触轮盘或按空格转动。金星事件由你决定，出现成功率时再转一轮判定。自动模式会停在抉择处。\n“天下”看人物与世界变化，“机缘”看志业和材料。“轮回”可查最近八世。',
+  );
+  if (book.history[0]?.ancestry)
+    section36(
+      '上一世留下的传承',
+      inscription(book.history[0].ancestry) + '\n立志后可回旧山门，游历古祠可寻遗物。',
+    );
+  if (life.state.ended) buttons36([['人生卡片', summary]]);
+}
+function import36() {
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = '.json';
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (!f) return;
+    try {
+      if (f.size > 4000000) throw Error();
+      const d = parse36(await f.text());
+      if (mode === 'spinning') {
+        alert('请待转盘停稳后再导入');
+        return;
+      }
+      if (confirm('载入第 ' + d.run.count + ' 轮，并替换本机轮回记录和当前进度？已有藏品将合并。'))
+        install36(d);
+    } catch {
+      alert('存档格式或版本不匹配，当前进度保留。');
+    }
+  };
+  file.click();
+}
+$('files').onclick = files36;
+const samples = {
+  summons: '雪夜叩门',
+  assembly: '山门大会',
+  vote: '门人表决',
+  homecoming: '一纸家书',
+  explore: '山河游历',
+  craft: '开炉炼丹',
+  council: '天府急令',
+};
+function sampleMenu() {
+  if (mode === 'spinning') return;
+  stopAuto();
+  open36('浮生一梦 · 试玩');
+  if (trial)
+    buttons36([
+      [
+        '返回原进度',
+        () => {
+          const saved = trial;
+          UX.seen.clear();
+          install36(decode(saved.text));
+          blocked = saved.blocked;
+          trial = null;
+          $('sample').textContent = '试玩';
+          $('saved').textContent = saved.label;
+        },
+      ],
+    ]);
+  section36(
+    '山河寻踪',
+    '旧门只剩十七户人家。留下修补散卷，还是拿走过冬的商金？从雪夜开始，或直接跳到门人表决。',
+  );
+  const list = el36('div', '');
+  list.className = 'samples';
+  for (const [id, label] of Object.entries(samples)) {
+    const btn = el36('button', label, list);
+    btn.onclick = () => {
+      const sample = decode(SAMPLE_DATA[id]);
+      trial ??= { text: dump36(), blocked, label: $('saved').textContent };
+      UX.seen.clear();
+      $('sample').textContent = '退出试玩';
+      install36(sample);
+      if (life.peek().slot.choose) openChoiceModal();
+    };
+  }
+  section36(
+    '独立试玩',
+    '每个入口都从固定回合开始。试玩期间不会写入正式进度和图鉴。点击顶部退出试玩，再选返回原进度。',
+  );
+}
+$('sample').onclick = sampleMenu;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    stopAuto();
+    UX.closeModal('panel');
+    UX.closeModal('choiceModal');
+    face.focus();
+  }
+});
+for (const id of ['panel', 'choiceModal']) {
+  const node = $(id);
+  node
+    .querySelector('[role=dialog]')
+    .setAttribute('aria-labelledby', id === 'panel' ? 'panelTitle' : 'choiceTitle');
+  node.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const buttons = node.querySelectorAll('button:not(:disabled)'),
+      first = buttons[0],
+      last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+}
+try {
+  const raw = store.getItem(key36);
+  if (raw) install36(parse36(raw));
+  else fresh();
+} catch {
+  blocked = true;
+  fresh();
+  $('saved').textContent = '本机存档不可用';
+  open36('未能读取本机记录');
+  section36(
+    '已保留原记录',
+    '可从存档面板导入备份，或点击重开启用新的自动存档。浏览器禁用存储时请手动导出。',
+  );
+}
+
+function redraw() {
+  if (!parts || !parts.length) return;
+  drawFace(baseCanvas, parts, winner >= 0 ? winner : -1);
+  if (winner >= 0) paint(life.state, entry.effect, parts[winner].label);
+  else paint(life.state);
+}
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(redraw).observe(face);
+else window.addEventListener('resize', redraw);

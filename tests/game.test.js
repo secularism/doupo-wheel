@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Life } from '../src/engine/life.js';
+import { Session } from '../src/engine/session.js';
+import { initial } from '../src/engine/stats.js';
+import { assessment } from '../src/engine/assessment.js';
+import { heroStep, heroTier, duelLabel } from '../src/engine/progress.js';
+import { vocations } from '../src/data/vocations.js';
+import { travel } from '../src/story/travel.js';
+import { camp } from '../src/story/camp.js';
+import { apply } from '../src/engine/effects.js';
+import { encode, decode } from '../src/platform/save.js';
+const fixture = readFileSync('tests/fixtures/legacy.json', 'utf8');
+test('客户端只允许选择自主轮，拒绝过期请求和伪造结果', () => {
+  const s = new Session(new Life(7).pack());
+  assert.throws(() => s.advance(0, 9), /无效/);
+  for (const i of [0, 1, 0, 0]) s.advance(s.view().round, i);
+  assert.equal(s.view().actor.difficulty, '闲游');
+  assert.ok(s.view().actor.ward >= 2);
+  assert.equal(new Set(s.view().actor.traits).size, 2);
+  assert.throws(() => s.advance(0, 0), /过期/);
+  assert.throws(() => s.advance(4, 0), /转盘/);
+  const copy = new Session(s.save());
+  assert.deepEqual(copy.advance(4), s.advance(4));
+  const invalid = s.save();
+  invalid.trace[4][1]++;
+  assert.throws(() => new Session(invalid), /轮次/);
+});
+test('两代存档各自回放', () => {
+  const old = decode(fixture);
+  assert.match(old.run.peek().slot.title, /三年之约/);
+  assert.equal(JSON.parse(encode(old.run, old.book, old.seen)).rev, 36);
+  const l = new Life(13);
+  l.peek();
+  l.choose(2);
+  l.commit();
+  const text = encode(l, old.book, []);
+  assert.equal(JSON.parse(text).rev, 40);
+  assert.deepEqual(decode(text).run.peek(), l.peek());
+  assert.throws(() => decode('{}'));
+});
+test('十二志向独立判定，支援有上限', () => {
+  const bases = new Set();
+  for (const vocation of Object.keys(vocations)) {
+    const s = { ...initial(), vocation, pill: 8, silver: 100 };
+    const a = assessment(s);
+    bases.add(a.basis);
+    assert.equal(assessment(s, true).chance, Math.min(95, a.chance + 14));
+    if (vocation === '丹道') assert.equal(a.bonus, 32);
+    if (vocation === '剑道') assert.equal(a.bonus, 0);
+  }
+  assert.equal(bases.size, 12);
+});
+test('戒指归属改变第八年境界与异火，第三年待决', () => {
+  const base = initial();
+  const at8 = (ringOwner) => ({ hero: heroStep(base, { ...base, year: 8, ringOwner }) });
+  assert.ok(heroTier(at8(false)) > heroTier(at8(true)));
+  assert.equal(at8(false).hero.owners.陨落心炎, '萧炎');
+  assert.equal(at8(true).hero.owners.陨落心炎, undefined);
+  assert.equal(duelLabel({ year: 3 }), '待决');
+});
+test('异地可停留，商金不足时不可乘船', () => {
+  const g = travel({ ...initial(), year: 2 }, '加玛', 1);
+  const choices = g.next().value.options;
+  assert.equal(choices.length, 2);
+  assert.equal(g.next(choices[0]).value, false);
+  assert.equal(choices[0].f.set.region, '加玛');
+});
+test('炼丹和弟子护法扣除成本后检查下轮资格', () => {
+  const s = { ...initial(), pill: 1, protege: '学徒', pupil: 3 };
+  for (const name of ['开炉炼丹', '弟子护法']) {
+    const menu = (x) =>
+      camp(x, 1)
+        .next()
+        .value.options.find((o) => o.label === name);
+    const after = apply(s, menu(s));
+    assert.equal(menu(after), undefined);
+    assert.ok(after.herbs >= 0 && after.pupil >= 0);
+  }
+});
+for (const seed of [1, 513, 1426])
+  test('完整回放 ' + seed, () => {
+    const l = new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '');
+    let checked = false;
+    while (!l.state.ended) {
+      const p = l.peek(),
+        id = p.slot.id;
+      if (p.slot.choose)
+        l.choose(
+          id === 'mode'
+            ? seed % 5
+            : id === 'fulfil'
+              ? 1
+              : id === 'journey'
+                ? seed % 2
+                : (seed * 13 + l.count) % p.options.length,
+        );
+      l.commit();
+      assert.ok(l.count < 4000);
+      if (seed === 1 && id === 'resolve36') {
+        const weights = p.options.map((o) => o.weight);
+        assert.equal(weights.length, 4);
+        assert.equal(
+          weights.reduce((a, b) => a + b),
+          100,
+        );
+        assert.equal(weights[0] + weights[1], Number(p.slot.why.match(/\d+/)[0]));
+        checked = true;
+      }
+      if (seed !== 1 && id === 'rebuild') {
+        assert.equal(l.state.reborn, true);
+        assert.ok(!l.state.flags.some((k) => ['源气', '可炼化', '雷劫'].includes(k)));
+        if (seed === 1426) assert.equal(l.state.path, '');
+        checked = true;
+      }
+    }
+    assert.ok(checked);
+    assert.ok(l.state.path);
+    assert.deepEqual(Life.restore(l.pack()).state, l.state);
+  });

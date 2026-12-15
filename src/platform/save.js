@@ -1,0 +1,55 @@
+import { validLineage } from '../engine/heritage.js';
+import { WheelLife as previous } from '../compat/v37.js';
+import { WheelLife as v38 } from '../compat/v38.js';
+import { WheelLife as v39 } from '../compat/v39.js';
+import legacy from '../compat/v36.js';
+import { WheelLife as current } from '../engine/index.js';
+export const store = {
+  getItem: (key) => globalThis.localStorage.getItem(key),
+  setItem: (key, value) => globalThis.localStorage.setItem(key, value),
+};
+export function revision(run) {
+  return run instanceof legacy.Life
+    ? 36
+    : run instanceof previous.Life
+      ? 37
+      : run instanceof v38.Life
+        ? 38
+        : run instanceof v39.Life
+          ? 39
+          : 40;
+}
+export function encode(life, book, seen) {
+  return JSON.stringify({ rev: revision(life), life: life.pack(), book, seen });
+}
+export function decode(text) {
+  if (text.length > 4000000) throw Error('存档过大');
+  const data = JSON.parse(text),
+    b = data.book;
+  const list = (x) => Array.isArray(x) && x.every((v) => typeof v === 'string' && v.length <= 400);
+  if (
+    ![36, 37, 38, 39, 40].includes(data.rev) ||
+    !b ||
+    !list(data.seen) ||
+    ![b.marks, b.badges, b.worlds].every(list) ||
+    !Array.isArray(b.history) ||
+    b.history.length > 8 ||
+    !b.history.every(
+      (h) => list([h.legacy, h.text]) && h.legacy.length <= 100 && validLineage(h.ancestry),
+    ) ||
+    ![b.lives, b.points].every((x) => Number.isSafeInteger(x) && x >= 0) ||
+    !b.marks.every((x) => Object.hasOwn(current.marks, x))
+  )
+    throw Error('存档损坏或版本不一致');
+  const rules =
+    data.rev === 36
+      ? legacy
+      : data.rev === 37
+        ? previous
+        : data.rev === 38
+          ? v38
+          : data.rev === 39
+            ? v39
+            : current;
+  return { rules, run: rules.Life.restore(data.life), book: b, seen: data.seen };
+}

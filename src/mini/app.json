@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/game"],
+  "window": {
+    "navigationBarTitleText": "万世轮回 · 山河寻踪",
+    "navigationBarBackgroundColor": "#101924",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#101924"
+  }
+}

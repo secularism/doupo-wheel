@@ -1,0 +1,7 @@
+{
+  "description": "万世轮回 4.0",
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "doupo-wheel",
+  "setting": { "es6": true, "minified": true }
+}

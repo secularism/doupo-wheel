@@ -1,0 +1,93 @@
+page {
+  background: #101924;
+  color: #eadcb8;
+  font-size: 28rpx;
+}
+.page {
+  padding: 28rpx 32rpx 90rpx;
+  text-align: center;
+}
+.top,
+.row {
+  display: flex;
+  justify-content: space-between;
+  color: #a7d4cb;
+}
+.story,
+.hint {
+  color: #adc2d6;
+  font-size: 25rpx;
+  line-height: 1.6;
+  margin: 18rpx 0;
+}
+.title {
+  font-size: 40rpx;
+  letter-spacing: 4rpx;
+  color: #ffda99;
+}
+.dial {
+  width: 530rpx;
+  height: 530rpx;
+  margin: 36rpx auto;
+  position: relative;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4rpx #dbb271;
+  transition-property: transform;
+  transition-timing-function: ease-out;
+}
+.hub,
+.pointer {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  top: 50%;
+}
+.hub {
+  border-radius: 50%;
+  background: #e2bf83;
+  color: #172136;
+  font-weight: bold;
+  line-height: 112rpx;
+  width: 112rpx;
+}
+.pointer {
+  top: 0;
+  color: #fff1bc;
+  font-size: 46rpx;
+}
+.result {
+  line-height: 1.5;
+  margin-bottom: 18rpx;
+}
+button {
+  background: #d8b373;
+  color: #161e2c;
+  font-size: 30rpx;
+  margin: 14rpx auto;
+  width: 100%;
+}
+.page .pick,
+.row button {
+  border: 1px solid #7d6949;
+  background: #19293b;
+  color: #ffdb98;
+}
+.page .pick {
+  text-align: left;
+  line-height: 1.5;
+  padding: 20rpx;
+  width: 100%;
+}
+.pick text {
+  display: block;
+  color: #c9d9e4;
+  font-size: 24rpx;
+}
+.row button {
+  width: 30%;
+  padding: 16rpx 0;
+}
