@@ -18,6 +18,7 @@ export async function render() {
         'council',
         'plan',
         'desertDecision',
+        'desertSurvey',
         'expeditionChoice',
       ].map(async (id) => [id, await read(`dist/demos/${id}.json`)]),
     ),

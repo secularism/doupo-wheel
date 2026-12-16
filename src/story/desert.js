@@ -1,15 +1,20 @@
 import { qChoice, q, o, buff } from '../engine/options.js';
+import { desertSurvey } from './desert-survey.js';
 
 const fireName = '青莲地心火';
 export function canClaimLotus(s) {
-  return (
-    s.rank >= 1 &&
-    (s.element || '').includes('火') &&
-    (!s.fires.length || s.mantra) &&
-    s.fires.length < 5 &&
-    !s.fires.includes(fireName) &&
-    (!s.hero?.owners?.[fireName] || s.hero.owners[fireName] === '萧炎')
-  );
+  return lotusRequirements(s).length === 0;
+}
+export function lotusRequirements(s) {
+  const reasons = [];
+  if (s.rank < 1) reasons.push('需要斗者或一阶魔兽以上');
+  if (!(s.element || '').includes('火')) reasons.push('需要火属性');
+  if (s.fires.length && !s.mantra) reasons.push('已有异火时需要焚诀容纳本源');
+  if (s.fires.length >= 5) reasons.push('异火容量已达上限');
+  if (s.fires.includes(fireName)) reasons.push('已经持有青莲地心火');
+  const owner = s.hero?.owners?.[fireName];
+  if (owner && owner !== '萧炎') reasons.push('本源已有其他持有者');
+  return reasons;
 }
 export function desertChance(s, branch) {
   const d = s.desert || {};
@@ -22,7 +27,8 @@ export function desertChance(s, branch) {
         s.rank * 5 +
         (d.prepared || 0) * 10 +
         (d.clues || 0) * 7 +
-        Math.floor(Math.max(0, relation) / 10) -
+        Math.floor(Math.max(0, relation) / 10) +
+        (branch === 'snake' && d.pact ? 5 : 0) -
         (branch === 'self' ? 15 : 0),
     ),
   );
@@ -107,32 +113,7 @@ export function* desertQuest(s, parent) {
     '准备只可选择一次，消耗立即结算。成功率在决定路线时公开，最高95%。',
   );
   if (s.desert.stage === 'aftermath') return;
-  const scout = yield qChoice(
-    'desertScout',
-    '地下火道 · 辨认路径',
-    [
-      o(
-        '沿残图追踪岩浆支流',
-        { set: record(s, { clues: s.desert.clues + 2, site: '岩浆支流' }) },
-        1,
-        '绕行确认出口，增加两条线索，争夺机会增加14个百分点',
-      ),
-      o(
-        '与蛇人向导交换情报',
-        { ties: { 美杜莎: 5 }, set: record(s, { clues: s.desert.clues + 1, site: '蛇人哨站' }) },
-        1,
-        '增加一条线索与蛇人族善意，保留对方的撤退通路',
-      ),
-      o(
-        '从石漠城外围观察追兵',
-        { d: { silver: 4 }, set: record(s, { clues: s.desert.clues + 1, site: '沙丘营地' }) },
-        1,
-        '护送行商换取4商金，并确认古河一行人的动向',
-      ),
-    ],
-    prep.round,
-    '调查决定你掌握什么消息。下一步可选择协助、争夺、交易或撤离。',
-  );
+  if (!(yield* desertSurvey(s, prep.round))) return;
   const self = desertChance(s, 'self'),
     yan = desertChance(s, 'yan'),
     snake = desertChance(s, 'snake');
@@ -158,7 +139,7 @@ export function* desertQuest(s, parent) {
         '将火道情报卖给古河',
         { branch: 'sell' },
         1,
-        '获得30商金，古河先占火道，萧炎与蛇人族情分下降，后续商旅可能追问你的立场',
+        '等概率取得30商金并交出核心图，或只得12商金且不改变本源归属；萧炎与蛇人族可能因此疏远',
       ),
       o(
         '撤离火穴，救助迷途者',
@@ -167,9 +148,11 @@ export function* desertQuest(s, parent) {
         '获得护身经验，放弃异火本源，后续收到获救者消息',
       ),
     ],
-    scout.round,
+    prep.round,
     `${s.desert.source}的消息已核实。护持${s.desert.prepared}，线索${s.desert.clues}。` +
-      (canClaimLotus(s) ? '' : '当前无法容纳本源，可选择协助其他人。'),
+      (canClaimLotus(s)
+        ? ''
+        : '自行取火尚缺条件：' + lotusRequirements(s).join('，') + '。可选择协助其他人。'),
   );
   const branch = choice.f.branch;
   if (branch === 'sell' || branch === 'retreat') {
@@ -223,8 +206,8 @@ export function* desertQuest(s, parent) {
           '护脉完成，青莲本源入体',
           { power: 2, rate: 10 },
           chance,
-          { fire: fireName, set: outcome(s, branch, owner, true) },
-          '本源只可持有一份，之后可参与焚诀与火莲成长',
+          { fire: fireName, ties: { 萧炎: -8, 美杜莎: -8 }, set: outcome(s, branch, owner, true) },
+          '本源只可持有一份，之后可参与焚诀与火莲成长。两方失去机缘，萧炎与美杜莎情分各－8',
         )
       : buff(
           branch === 'yan' ? '护持阵稳，萧炎取火成功' : '守住归路，蛇人族护走火种',

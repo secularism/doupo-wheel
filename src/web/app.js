@@ -3,6 +3,7 @@ import { lineageOf, inscription } from '../engine/heritage.js';
 import { showVessel } from './vessel.js';
 import { worldReport } from '../engine/world.js';
 import { drawMap } from './map.js';
+import { drawDesertScene } from './desert-scene.js';
 import { landscapes, atlas } from './landscapes.js';
 import { Library } from './../data/library.js';
 import { sectors, drawFace, TURN, rotateIntoTurn, pace, spinDistance, targetSector } from './wheel.js';
@@ -474,6 +475,7 @@ function openChoiceModal() {
     list.appendChild(btn);
   });
   if (entry.slot.id === 'explore' && revision(life) >= 40) drawMap(list, entry, life.state);
+  if (entry.slot.scene?.type === 'desert') drawDesertScene(list, entry, life.state);
   UX.openModal('choiceModal');
 }
 
@@ -1400,6 +1402,7 @@ const samples = {
   council: '天府急令',
   plan: '安排人生',
   desertDecision: '沙海抉择',
+  desertSurvey: '沙海行旅',
   expeditionChoice: '险地探宝',
 };
 function sampleMenu() {

@@ -100,7 +100,7 @@ try {
   await page.locator('#panelBody img').evaluate((img) => img.decode());
   await page.click('#closePanel');
   await page.click('#restart');
-  assert.equal((await saved()).rev, 43);
+  assert.equal((await saved()).rev, 44);
   assert.deepEqual((await saved()).life.trace, []);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#collection');

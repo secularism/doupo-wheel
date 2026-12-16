@@ -2,14 +2,15 @@ import { WheelLife } from './index.js';
 import { WheelLife as v40 } from '../compat/v40.js';
 import { WheelLife as v41 } from '../compat/v41.js';
 import { WheelLife as v42 } from '../compat/v42.js';
+import { WheelLife as v43 } from '../compat/v43.js';
 // 只返回可序列化的表现层数据。随机结果到 commit 后才公开。
 export class Session {
   #life;
   #rules;
   #revision;
   constructor(pack) {
-    this.#revision = pack ? (pack.rulesRevision ?? 40) : 43;
-    if (![40, 41, 42, 43].includes(this.#revision)) throw Error('不支持的单局规则版本');
+    this.#revision = pack ? (pack.rulesRevision ?? 40) : 44;
+    if (![40, 41, 42, 43, 44].includes(this.#revision)) throw Error('不支持的单局规则版本');
     this.#rules =
       this.#revision === 40
         ? v40
@@ -17,7 +18,9 @@ export class Session {
           ? v41
           : this.#revision === 42
             ? v42
-            : WheelLife;
+            : this.#revision === 43
+              ? v43
+              : WheelLife;
     this.#life = pack ? this.#rules.Life.restore(pack) : new WheelLife.Life();
   }
   save() {
@@ -36,12 +39,14 @@ export class Session {
             choice: !!p.slot.choose,
             why: p.slot.why,
             start: p.slot.start ? { ...p.slot.start } : undefined,
+            scene: p.slot.scene ? { ...p.slot.scene } : undefined,
             options: p.options.map(({ option, weight }, index) => ({
               index,
               label: option.label,
               weight,
               description: option.desc,
               effect: p.slot.choose ? this.#rules.preview(l.state, option) : undefined,
+              destination: option.f.desertTo,
             })),
           }
         : null,

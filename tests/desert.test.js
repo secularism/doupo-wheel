@@ -44,14 +44,26 @@ function prepare(branch, win = true) {
   let slot = g.next().value;
   slot = choose(g, s, slot, 0, 2).value;
   slot = choose(g, s, slot, '灵丹', 3).value;
-  slot = choose(g, s, slot, 0, 4).value;
+  let round = 4;
+  for (const action of [
+    '与青鳞',
+    '行走至古图店',
+    '校对',
+    '行走至月牙绿洲',
+    '补满',
+    '行走至旧祭坛',
+    '行走至青莲火穴',
+    '确认退路',
+  ]) {
+    slot = choose(g, s, slot, action, round++).value;
+  }
   const option = slot.options.find((o) => o.f.branch === branch);
   assert.ok(option);
   Object.assign(s, apply(s, option));
-  slot = g.next({ ...option, round: 5 }).value;
+  slot = g.next({ ...option, round: round++ }).value;
   const chance = slot.options.reduce((n, o) => n + o.w, 0);
   assert.equal(chance, branch === 'sell' || branch === 'retreat' ? 2 : 100);
-  choose(g, s, slot, win ? 0 : 1, 6);
+  choose(g, s, slot, win ? 0 : 1, round++);
   return s;
 }
 test('five desert routes change ownership, resources and follow-up rewards', () => {

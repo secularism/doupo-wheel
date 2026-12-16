@@ -17,6 +17,7 @@ const wanted = new Set([
   'craft',
   'plan',
   'desertDecision',
+  'desertSurvey',
   'expeditionChoice',
 ]);
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
@@ -53,9 +54,27 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
               ? 1
               : id === 'journey'
                 ? seed % 2
-                : (seed * 13 + l.count) % p.options.length,
+                : id === 'desertSurvey'
+                  ? surveyChoice(l, p)
+                  : (seed * 13 + l.count) % p.options.length,
       );
     l.commit();
   }
 }
 assert.equal(wanted.size, 0);
+
+function surveyChoice(l, p) {
+  const d = l.state.desert;
+  const actions = p.options.map((x) => x.option);
+  const target = { town: 'market', market: 'oasis', oasis: 'shrine', shrine: 'cave' }[d.node];
+  const local = actions.findIndex(
+    (o) => !o.f.desertTo && o.f.set?.desert?.claimed?.length > d.claimed.length,
+  );
+  if (local >= 0) return local;
+  const enter = actions.findIndex((o) => o.f.set?.desert?.stage === 'decision');
+  if (enter >= 0) return enter;
+  return Math.max(
+    0,
+    actions.findIndex((o) => o.f.desertTo === target),
+  );
+}
