@@ -119,7 +119,7 @@ test('alpha2 saves keep exact frozen desert menus in both web and Session', () =
   const session = new Session(saved.run.pack());
   assert.equal(session.view().event.id, 'desertDecision');
   assert.deepEqual(session.view().actor, saved.run.state);
-  assert.equal(new Session().save().rulesRevision, 44);
+  assert.equal(new Session().save().rulesRevision, 45);
 });
 test('current investigation saves restore every action and expose identical client choices', () => {
   const prior = JSON.parse(readFileSync('tests/fixtures/v43.json', 'utf8')).life;

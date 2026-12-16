@@ -18,6 +18,7 @@ const wanted = new Set([
   'plan',
   'desertDecision',
   'desertSurvey',
+  'desertCombat',
   'expeditionChoice',
 ]);
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
@@ -66,7 +67,15 @@ assert.equal(wanted.size, 0);
 function surveyChoice(l, p) {
   const d = l.state.desert;
   const actions = p.options.map((x) => x.option);
-  const target = { town: 'market', market: 'oasis', oasis: 'shrine', shrine: 'cave' }[d.node];
+  const target = {
+    town: 'market',
+    market: 'oasis',
+    oasis: d.guard ? 'shrine' : 'gorge',
+    gorge: 'oasis',
+    shrine: 'cave',
+  }[d.node];
+  const guard = actions.findIndex((o) => o.f.startGuard);
+  if (guard >= 0) return guard;
   const local = actions.findIndex(
     (o) => !o.f.desertTo && o.f.set?.desert?.claimed?.length > d.claimed.length,
   );

@@ -30,7 +30,7 @@ class Life {
   }
   pack() {
     return {
-      rulesRevision: 44,
+      rulesRevision: 45,
       seed: this.seed,
       mark: this.mark,
       past: this.past,
@@ -40,7 +40,7 @@ class Life {
   }
   static restore(data) {
     if (
-      (data.rulesRevision !== undefined && data.rulesRevision !== 44) ||
+      (data.rulesRevision !== undefined && data.rulesRevision !== 45) ||
       !Number.isInteger(data.seed) ||
       data.seed < 0 ||
       data.seed > 4294967295 ||

@@ -4,6 +4,7 @@ import { showVessel } from './vessel.js';
 import { worldReport } from '../engine/world.js';
 import { drawMap } from './map.js';
 import { drawDesertScene } from './desert-scene.js';
+import { drawCombatScene } from './combat-scene.js';
 import { landscapes, atlas } from './landscapes.js';
 import { Library } from './../data/library.js';
 import { sectors, drawFace, TURN, rotateIntoTurn, pace, spinDistance, targetSector } from './wheel.js';
@@ -476,10 +477,25 @@ function openChoiceModal() {
   });
   if (entry.slot.id === 'explore' && revision(life) >= 40) drawMap(list, entry, life.state);
   if (entry.slot.scene?.type === 'desert') drawDesertScene(list, entry, life.state);
+  if (entry.slot.scene?.type === 'combat') drawCombatScene(list, entry, life.state);
   UX.openModal('choiceModal');
+  if (entry.slot.scene?.type === 'combat') list.querySelector('.combat-board').focus();
 }
 
 function spinToChosen(fast = false) {
+  if (entry.slot.scene?.type === 'combat') {
+    const chosen = entry.index,
+      label = entry.options[chosen].option.label;
+    const before = UX.snapshot(life.state),
+      previous = entry;
+    life.commit();
+    UX.result(before, life.state, previous, label);
+    after36(before);
+    mode = 'settled';
+    showDeck();
+    openChoiceModal();
+    return;
+  }
   mode = 'spinning';
   face.setAttribute('aria-disabled', 'true');
   const random = WheelLife.random,
@@ -1403,6 +1419,7 @@ const samples = {
   plan: '安排人生',
   desertDecision: '沙海抉择',
   desertSurvey: '沙海行旅',
+  desertCombat: '峡口守卫',
   expeditionChoice: '险地探宝',
 };
 function sampleMenu() {

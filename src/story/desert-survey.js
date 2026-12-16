@@ -1,6 +1,7 @@
 import { qChoice, o } from '../engine/options.js';
 import { desertSite, desertNeighbors } from '../data/desert-atlas.js';
 import { timeline } from './timeline.js';
+import { desertCombat } from './desert-combat.js';
 
 const update = (s, patch) => ({ desert: { ...s.desert, ...patch } });
 const used = (s, action, patch = {}) =>
@@ -156,6 +157,14 @@ export function* desertSurvey(s, parent) {
     }
     const node = desertSite(d.node);
     const options = [
+      d.node === 'gorge' &&
+        !d.guard &&
+        o(
+          '清除峡口赤砂蝎，保护撤离通道',
+          { startGuard: true },
+          1,
+          '进入可操作遭遇战，移动、攻击、冲击与闪避逐拍结算。胜利得修为20、灵草2、线索1；败退留暗伤1、防御－2，可从西侧无损退出',
+        ),
       ...surveyActions(s),
       ...desertNeighbors(d.node).map(({ site, days }) =>
         o(
@@ -201,6 +210,7 @@ export function* desertSurvey(s, parent) {
     const year = s.year;
     const choice = yield card;
     anchor = choice.round;
+    if (choice.f.startGuard) yield* desertCombat(s, anchor);
     if (s.year !== year) yield* timeline(s, anchor);
   }
   return !s.ended && s.desert.stage === 'decision';

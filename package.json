@@ -1,7 +1,7 @@
 {
   "name": "doupo-wheel",
   "private": true,
-  "version": "4.1.0-alpha.3",
+  "version": "4.1.0-alpha.4",
   "type": "module",
   "scripts": {
     "build": "node scripts/demos.mjs && node scripts/build.mjs",
@@ -12,7 +12,8 @@
     "test:planning:web": "node tests/planning-browser.mjs",
     "format": "prettier --write src scripts tests",
     "test:feedback:web": "node tests/feedback-browser.mjs",
-    "test:desert:web": "node tests/desert-browser.mjs"
+    "test:desert:web": "node tests/desert-browser.mjs",
+    "test:combat:web": "node tests/combat-replay.mjs && node tests/combat-browser.mjs"
   },
   "engines": {
     "node": ">=22"

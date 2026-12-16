@@ -453,6 +453,44 @@ body {
   flex-direction: column;
   gap: 9px;
 }
+.combat-scene {
+  padding: 10px;
+  border: 1px solid #a9784f;
+  border-radius: 12px;
+  background: #302823;
+}
+.combat-board {
+  aspect-ratio: 3/2;
+  border-radius: 8px;
+  overflow: hidden;
+  outline-offset: 3px;
+}
+.combat-board svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.combat-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.modal-card .combat-controls button {
+  min-height: 42px;
+  padding: 6px;
+  font-size: 13px;
+}
+.combat-controls button:disabled {
+  opacity: 0.35;
+}
+.combat-status {
+  font-size: 12px;
+  white-space: pre-line;
+  line-height: 1.7;
+  color: #f0dab9;
+  margin: 6px 0 10px;
+}
 .desert-scene {
   border: 1px solid #aa805a;
   border-radius: 12px;
