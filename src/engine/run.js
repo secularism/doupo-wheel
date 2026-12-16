@@ -5,7 +5,7 @@ import { camp, soulReturn } from '../story/camp.js';
 import { parting } from './../story/milestones.js';
 import { special } from './../story/beasts.js';
 import { treasure } from './../story/treasure.js';
-import { q, o, xp, buff, die } from './options.js';
+import { q, qChoice, o, xp, buff, die } from './options.js';
 import { deepTrain, ageExit } from './../story/lifespan.js';
 import { revenge } from './../story/lineage.js';
 import { preEmperor, shelter, meet } from './../story/battle.js';
@@ -18,10 +18,13 @@ import { memory, help36 } from './../story/echo.js';
 import { vocation, work36 } from './../story/career.js';
 import { beginPath, personal } from './../story/paths.js';
 import { setup } from './../story/birth.js';
+import { planning } from '../story/planning.js';
+import { desertAftermath } from '../story/desert.js';
+import { lifespan } from './longevity.js';
 function* run(s, random) {
   yield* prologue(s, random);
   yield* journey(s);
-  if (s.dead && !s.upper && !s.emperor && !s.retiredAt && s.rank >= 7) {
+  if (s.dead && s.endKind !== 'natural' && !s.upper && !s.emperor && !s.retiredAt && s.rank >= 7) {
     s.fallen = s.ending;
     s.dead = false;
     s.ended = false;
@@ -56,6 +59,32 @@ function* journey(s) {
 }
 function* cultivate(s, anchor) {
   for (let i = 0; !s.ended; i++) {
+    if (s.age >= lifespan(s)) {
+      yield q(
+        'naturalEnd',
+        '寿元将尽',
+        [
+          o(
+            '留下修行手札，安然长逝',
+            { death: '自然寿终', set: { endKind: 'natural', endLimit: lifespan(s) } },
+            1,
+            '已达到本局自然寿限',
+          ),
+          o(
+            '托付后人，告别故地',
+            { death: '自然寿终', set: { endKind: 'natural', endLimit: lifespan(s) } },
+            1,
+            '传承按已有山门与弟子结算',
+          ),
+        ],
+        anchor,
+      );
+      return;
+    }
+    yield* desertAftermath(s, anchor);
+    anchor = yield* planning(s, anchor);
+    if (s.ended) return;
+    if (s.age >= lifespan(s)) continue;
     if (s.oldSect && !s.oldSect.verdict && i >= 2) yield* reckoning(s, anchor);
     if (s.vocation && i % 5 === 2) yield* camp(s, anchor);
     if (i % 3 === 1 && s.chapter36 < 4) {
@@ -82,6 +111,10 @@ function* cultivate(s, anchor) {
       yield* advance(s, anchor);
       if (s.ended) return;
     }
+    if (redline(s) && s.age >= redline(s)) {
+      yield* ageExit(s, anchor);
+      if (s.ended) return;
+    }
     if (capRank(s) && s.exp >= need(s) && yearsLeft(s) > 0) {
       yield* deepTrain(s, anchor);
       if (s.ended) return;
@@ -91,8 +124,14 @@ function* cultivate(s, anchor) {
     }
     const span = stepYears(s),
       edge = redline(s);
+    if (s.age >= lifespan(s)) continue;
     const next = nextStop(s);
-    const dt = Math.min(span, next ? next[0] - s.year : span, edge ? edge - s.age : span);
+    const dt = Math.min(
+      span,
+      next ? next[0] - s.year : span,
+      edge ? edge - s.age : span,
+      lifespan(s) - s.age,
+    );
     if (dt < 1) throw Error('修炼时间异常 ' + s.age + ' ' + s.rank);
     const pct = B(s)
       ? [4, 6, 8, 10, 12, 14, 16, 19, 23, 29]
@@ -156,7 +195,7 @@ function* cultivate(s, anchor) {
     if (i >= 9 && i % 7 === 2 && (s.rank >= 4 || s.losses >= 4 || s.scars >= 2)) {
       const hold = H.canon(s) && s.year < 22 && s.year >= -50 && (s.yanFriend || s.pathRank >= 2);
       const risk = Math.min(8, Math.floor(s.losses / 4) + s.scars);
-      const event = yield q(
+      const event = yield qChoice(
         'future',
         '修炼抉择',
         [
@@ -164,7 +203,8 @@ function* cultivate(s, anchor) {
           buff('寻师指点', { pass: 5 }, 4),
           s.scars > 0 && buff('洗髓祛伤', { scars: -1, armor: 6 }, 3),
           o('另辟门庭', { next: 'legacy' }, hold ? 1 : 1 + risk, '根据境界和各方传承抽取归宿'),
-          s.scars >= 2 && die(s, '旧伤复发', Math.min(4, s.scars)),
+          s.scars >= 2 &&
+            buff('停止冒险，专心调养', { scars: -1 }, 1, {}, '先治疗一层旧伤，保留继续修行的机会'),
         ],
         anchor,
         '境界、累积暗伤与冲关经历决定去向',

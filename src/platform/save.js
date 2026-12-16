@@ -2,12 +2,23 @@ import { validLineage } from '../engine/heritage.js';
 import { WheelLife as previous } from '../compat/v37.js';
 import { WheelLife as v38 } from '../compat/v38.js';
 import { WheelLife as v39 } from '../compat/v39.js';
+import { WheelLife as v40 } from '../compat/v40.js';
+import { WheelLife as v41 } from '../compat/v41.js';
+import { WheelLife as v42 } from '../compat/v42.js';
 import legacy from '../compat/v36.js';
 import { WheelLife as current } from '../engine/index.js';
 export const store = {
   getItem: (key) => globalThis.localStorage.getItem(key),
   setItem: (key, value) => globalThis.localStorage.setItem(key, value),
 };
+export const ruleLabel = (rev) =>
+  rev === 43
+    ? '4.1开发版 · 沙海抉择'
+    : rev === 42
+      ? '4.1开发版 · 行程与寻访'
+      : rev === 41
+        ? '4.1开发版 · 人生安排'
+        : String(rev / 10);
 export function revision(run) {
   return run instanceof legacy.Life
     ? 36
@@ -17,7 +28,13 @@ export function revision(run) {
         ? 38
         : run instanceof v39.Life
           ? 39
-          : 40;
+          : run instanceof v40.Life
+            ? 40
+            : run instanceof v41.Life
+              ? 41
+              : run instanceof v42.Life
+                ? 42
+                : 43;
 }
 export function encode(life, book, seen) {
   return JSON.stringify({ rev: revision(life), life: life.pack(), book, seen });
@@ -28,7 +45,7 @@ export function decode(text) {
     b = data.book;
   const list = (x) => Array.isArray(x) && x.every((v) => typeof v === 'string' && v.length <= 400);
   if (
-    ![36, 37, 38, 39, 40].includes(data.rev) ||
+    ![36, 37, 38, 39, 40, 41, 42, 43].includes(data.rev) ||
     !b ||
     !list(data.seen) ||
     ![b.marks, b.badges, b.worlds].every(list) ||
@@ -50,6 +67,12 @@ export function decode(text) {
           ? v38
           : data.rev === 39
             ? v39
-            : current;
+            : data.rev === 40
+              ? v40
+              : data.rev === 41
+                ? v41
+                : data.rev === 42
+                  ? v42
+                  : current;
   return { rules, run: rules.Life.restore(data.life), book: b, seen: data.seen };
 }

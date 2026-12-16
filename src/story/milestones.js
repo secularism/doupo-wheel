@@ -3,7 +3,7 @@ import { vocations } from './../data/vocations.js';
 import { toxic } from './alchemy.js';
 import { flag, snake, J, B, learnt, str, realm, S, cn, H } from './../engine/stats.js';
 import { fire } from './fire.js';
-import { q, buff, xp, o, die, skill } from './../engine/options.js';
+import { q, qChoice, buff, xp, o, die, skill } from './../engine/options.js';
 import { method, treasure, art, soul, pill } from './treasure.js';
 function* elite(s, parent) {
   if (s.rank === 1 && !s.method) yield* method(s, parent);
@@ -249,7 +249,13 @@ function* parting(s, parent, why, allow = true) {
         '重新冲关',
       ),
     );
-  yield q('legacy', B(s) ? '兽王归宿' : '修炼去向', set, parent, why);
+  yield qChoice(
+    'legacy',
+    B(s) ? '兽王归宿' : '修炼去向',
+    set,
+    parent,
+    why + '。归宿由你选择，归隐表示结束本次冒险，当前年龄不是死亡年龄。',
+  );
 }
 
 export { finish, parting, elite, pathEnding };

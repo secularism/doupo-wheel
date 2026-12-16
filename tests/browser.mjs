@@ -19,7 +19,7 @@ try {
   });
   page.on('dialog', (d) => d.accept());
   const shot = (name) => page.screenshot({ path: `test-results/${name}.png` });
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('doupo.40.save')));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('doupo.41.save')));
   await page.goto(pathToFileURL('dist/index.html').href);
   await page.locator('#landscape').evaluate((img) => img.decode());
   await shot('desktop');
@@ -32,13 +32,13 @@ try {
     if (i) await page.click('#dial');
     await page.locator('.choice-btn').first().click();
     await page.waitForFunction(
-      (n) => JSON.parse(localStorage.getItem('doupo.40.save'))?.life.trace.length === n,
+      (n) => JSON.parse(localStorage.getItem('doupo.41.save'))?.life.trace.length === n,
       i + 1,
     );
   }
   await page.click('#dial');
   await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('doupo.40.save')).life.trace.length === 5,
+    () => JSON.parse(localStorage.getItem('doupo.41.save')).life.trace.length === 5,
   );
   const data = await saved();
   await page.reload();
@@ -78,7 +78,8 @@ try {
   const chooser = page.waitForEvent('filechooser');
   await page.getByText('导入存档', { exact: true }).click();
   await (await chooser).setFiles('tests/fixtures/legacy.json');
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('doupo.40.save')).rev === 36);
+  await page.getByRole('button', { name: '确认载入并备份', exact: true }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('doupo.41.save')).rev === 36);
   await page.reload();
   assert.match(await page.textContent('#topic'), /三年之约/);
   await page.click('#ties');
@@ -91,7 +92,7 @@ try {
     assert.ok(legacy.run.count < 4000);
   }
   await page.evaluate(
-    (text) => localStorage.setItem('doupo.40.save', text),
+    (text) => localStorage.setItem('doupo.41.save', text),
     encode(legacy.run, legacy.book, legacy.seen),
   );
   await page.reload();
@@ -99,7 +100,7 @@ try {
   await page.locator('#panelBody img').evaluate((img) => img.decode());
   await page.click('#closePanel');
   await page.click('#restart');
-  assert.equal((await saved()).rev, 40);
+  assert.equal((await saved()).rev, 43);
   assert.deepEqual((await saved()).life.trace, []);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#collection');
@@ -117,7 +118,7 @@ try {
   }
   assert.equal(run.peek().slot.id, 'camp');
   await page.evaluate(
-    (text) => localStorage.setItem('doupo.40.save', text),
+    (text) => localStorage.setItem('doupo.41.save', text),
     encode(run, (await saved()).book, []),
   );
   await page.reload();
@@ -154,7 +155,7 @@ try {
   const last = beforeEnd.trace.pop();
   const prior = Life.restore(beforeEnd);
   await page.evaluate(
-    (text) => localStorage.setItem('doupo.40.save', text),
+    (text) => localStorage.setItem('doupo.41.save', text),
     encode(prior, (await saved()).book, []),
   );
   await page.reload();
@@ -172,7 +173,7 @@ try {
     child.commit();
   }
   await page.evaluate(
-    (text) => localStorage.setItem('doupo.40.save', text),
+    (text) => localStorage.setItem('doupo.41.save', text),
     encode(child, next.book, []),
   );
   await page.reload();
@@ -188,11 +189,12 @@ try {
     const file = page.waitForEvent('filechooser');
     await page.getByText('导入存档', { exact: true }).click();
     await (await file).setFiles(`dist/demos/${name}.json`);
+    await page.getByRole('button', { name: '确认载入并备份', exact: true }).click();
     const expected = JSON.parse(
       await (await import('node:fs/promises')).readFile(`dist/demos/${name}.json`, 'utf8'),
     );
     await page.waitForFunction(
-      (count) => JSON.parse(localStorage.getItem('doupo.40.save')).life.trace.length === count,
+      (count) => JSON.parse(localStorage.getItem('doupo.41.save')).life.trace.length === count,
       expected.life.trace.length,
     );
     assert.deepEqual((await saved()).life, expected.life);
@@ -204,7 +206,7 @@ try {
   }
   const storage = () =>
     page.evaluate(() => [
-      localStorage.getItem('doupo.40.save'),
+      localStorage.getItem('doupo.41.save'),
       localStorage.getItem('doupo3.collection'),
     ]);
   const before = await storage();

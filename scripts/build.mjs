@@ -8,10 +8,18 @@ export async function render() {
   const read = (p) => readFile(p, 'utf8');
   const demos = Object.fromEntries(
     await Promise.all(
-      ['summons', 'assembly', 'vote', 'homecoming', 'explore', 'craft', 'council'].map(async (id) => [
-        id,
-        await read(`dist/demos/${id}.json`),
-      ]),
+      [
+        'summons',
+        'assembly',
+        'vote',
+        'homecoming',
+        'explore',
+        'craft',
+        'council',
+        'plan',
+        'desertDecision',
+        'expeditionChoice',
+      ].map(async (id) => [id, await read(`dist/demos/${id}.json`)]),
     ),
   );
   const [template, css, script] = await Promise.all([

@@ -33,6 +33,18 @@ export function heroStep(before, after) {
   }
   if (after.ringOwner) owners['骨灵冷火'] = after.fires.includes('骨灵冷火') ? '你' : '药尘';
 
+  if (after.desert?.owner && !after.yanDead) {
+    const owner = after.desert.owner;
+    if (
+      owner !== '萧炎' &&
+      owner !== '你' &&
+      before.hero?.owners?.青莲地心火 === '萧炎' &&
+      before.desert?.owner !== owner
+    )
+      progress -= 5;
+    owners.青莲地心火 = owner;
+  }
+
   if (after.yanDead)
     for (const name of Object.keys(owners))
       if (owners[name] === '萧炎' || (owners[name] === '散落' && after.flameDest))

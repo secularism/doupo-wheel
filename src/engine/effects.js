@@ -1,4 +1,5 @@
 import { ageHouse } from '../story/school.js';
+import { advanceCalendar, dateLabel } from './calendar.js';
 import { worldStep } from './world.js';
 import { heroStep } from './progress.js';
 import { bonded } from './../story/lineage.js';
@@ -7,9 +8,12 @@ import { clamp, J, need, learnt, statsText, B, realm, H, large, plus, capRank } 
 function apply(s, o) {
   const f = o.f;
   const a = { ...s, flags: [...s.flags], skills: [...s.skills], fires: [...s.fires] };
-  if (f.dt) {
-    a.year += f.dt;
-    a.age += f.dt;
+  const calendar = advanceCalendar(s, f);
+  if (f.dt || f.days) a.day = calendar.day;
+  const elapsedYears = calendar.years;
+  if (elapsedYears) {
+    a.year += elapsedYears;
+    a.age += elapsedYears;
     a.roundsLived++;
     const until = {
       药老认可: 1,
@@ -29,11 +33,14 @@ function apply(s, o) {
   }
   if (f.jump) {
     if (f.jump <= s.year) throw Error('逆行');
-    a.age += f.jump - s.year;
+    const elapsed = f.jump - s.year;
+    a.age += f.stasis ? Math.min(1, elapsed) : elapsed;
+    if (f.stasis) a.sealedYears = (s.sealedYears || 0) + Math.max(0, elapsed - 1);
     a.year = f.jump;
+    a.day = 0;
   }
   if (f.set) Object.assign(a, f.set);
-  if (f.dt && s.sect && a.roundsLived % 5 === 2) a.silver += 5 * s.sect;
+  if (elapsedYears && s.sect && a.roundsLived % 5 === 2) a.silver += 5 * s.sect;
   const ties = { ...f.ties };
   if (f.encounter) ties[f.encounter.name] = f.encounter.repeat ? 20 : 12;
   if (a.friend && a.friend !== s.friend) ties[a.friend] = 45;
@@ -53,8 +60,8 @@ function apply(s, o) {
   if (f.fire === '陨落心炎' && s.year === 10) a.youngOwned = true;
   if (f.fire === '净莲妖火') a.scars = 0;
   if (f.fire === '生灵之焱') a.extraYears = (s.extraYears || 0) + 8;
-  if (f.dt && s.fires.includes('陨落心炎')) a.exp += prop(s, 4);
-  if (f.dt && s.fires.includes('虚无吞炎')) a.exp += prop(s, 6);
+  if (elapsedYears && s.fires.includes('陨落心炎')) a.exp += prop(s, 4);
+  if (elapsedYears && s.fires.includes('虚无吞炎')) a.exp += prop(s, 6);
   if (f.renown) a.standing = Math.max(0, s.standing + f.renown);
   if (f.newPath) {
     a.path = f.newPath;
@@ -158,11 +165,12 @@ function apply(s, o) {
     if (!B(s) && a.rank === 7) a.armor += 12;
     if (!B(s) && a.rank === 8) a.power++;
   }
-  if (f.newPath || f.up || f.bloodJump || f.dt || f.jump) updateOffice(a);
+  if (f.newPath || f.up || f.bloodJump || elapsedYears || f.jump) updateOffice(a);
   if (f.oldAge) {
     const elapsed = Math.max(8, Math.floor(78 + a.rank * 20 - a.age));
     a.age += elapsed;
     a.year += elapsed;
+    a.day = 0;
   }
   if (f.death) {
     a.dead = true;
@@ -187,6 +195,7 @@ function apply(s, o) {
 function consequence(s, a, o) {
   const f = o.f,
     parts = [];
+  if (f.days) parts.push('耗时' + f.days + '日 · ' + dateLabel(a));
   if (f.up) {
     parts.push('突破' + large(a) + '，余下修为' + a.exp);
     if (!B(s) && a.rank === 5) parts.push('斗气化翼，防御＋10');
@@ -215,6 +224,7 @@ function consequence(s, a, o) {
     if (before !== after) parts.push((capRank(s) ? '冲帝' : '冲关') + before + '%→' + after + '%');
   }
   if (f.jump) parts.push('出关时' + a.age + '岁');
+  if (f.stasis) parts.push('封存期间寿元停滞，历法跨过' + (f.jump - s.year) + '年');
   if (f.bloodJump) {
     parts.unshift(realm(s) + '→' + realm(a));
     parts.push((capRank(a) ? '冲帝' : '下次冲关') + trialChance(a) + '%');

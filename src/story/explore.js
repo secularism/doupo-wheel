@@ -1,5 +1,6 @@
 import { relic } from './homecoming.js';
 import { buff, q, qChoice } from '../engine/options.js';
+import { localPeople } from './itinerary.js';
 export const sites = [
   { name: '药谷', x: 1, y: 1, hint: '采药 · 感知', friend: '小医仙' },
   { name: '商埠', x: 7, y: 3, hint: '经商 · 商金', friend: '雅妃' },
@@ -49,7 +50,7 @@ export function* explore(s, parent) {
     const options = sites.map(({ name, x, y, hint, friend }, i) => {
       const visited = (s.visited || []).includes(name);
       const ties =
-        friend && s.year >= (friend === '紫妍' ? 5 : friend === '小医仙' ? 1 : 0) && s.year <= 48
+        friend && localPeople(s).some(([name]) => name === friend) && s.year <= 48
           ? { [friend]: visited ? 5 : 15 }
           : {};
       return buff(

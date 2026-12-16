@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Life } from '../src/engine/life.js';
 import { Session } from '../src/engine/session.js';
+import { WheelLife as frozen40 } from '../src/compat/v40.js';
+import { WheelLife as frozen41 } from '../src/compat/v41.js';
 import { initial } from '../src/engine/stats.js';
 import { assessment } from '../src/engine/assessment.js';
 import { heroStep, heroTier, duelLabel } from '../src/engine/progress.js';
@@ -36,7 +38,7 @@ test('两代存档各自回放', () => {
   l.choose(2);
   l.commit();
   const text = encode(l, old.book, []);
-  assert.equal(JSON.parse(text).rev, 40);
+  assert.equal(JSON.parse(text).rev, 43);
   assert.deepEqual(decode(text).run.peek(), l.peek());
   assert.throws(() => decode('{}'));
 });
@@ -79,43 +81,47 @@ test('炼丹和弟子护法扣除成本后检查下轮资格', () => {
     assert.ok(after.herbs >= 0 && after.pupil >= 0);
   }
 });
-for (const seed of [1, 513, 1426])
-  test('完整回放 ' + seed, () => {
-    const l = new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '');
-    let checked = false;
-    while (!l.state.ended) {
-      const p = l.peek(),
-        id = p.slot.id;
-      if (p.slot.choose)
-        l.choose(
-          id === 'mode'
-            ? seed % 5
-            : id === 'fulfil'
-              ? 1
-              : id === 'journey'
-                ? seed % 2
-                : (seed * 13 + l.count) % p.options.length,
-        );
-      l.commit();
-      assert.ok(l.count < 4000);
-      if (seed === 1 && id === 'resolve36') {
-        const weights = p.options.map((o) => o.weight);
-        assert.equal(weights.length, 4);
-        assert.equal(
-          weights.reduce((a, b) => a + b),
-          100,
-        );
-        assert.equal(weights[0] + weights[1], Number(p.slot.why.match(/\d+/)[0]));
-        checked = true;
+for (const [Engine, label, seeds] of [
+  [frozen40.Life, '4.0回归', [1, 513, 1426]],
+  [frozen41.Life, '4.1首版回归', [1, 1027, 1426]],
+])
+  for (const seed of seeds)
+    test(label + '完整回放 ' + seed, () => {
+      const l = new Engine(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '');
+      let checked = false;
+      while (!l.state.ended) {
+        const p = l.peek(),
+          id = p.slot.id;
+        if (p.slot.choose)
+          l.choose(
+            id === 'mode'
+              ? seed % 5
+              : id === 'fulfil'
+                ? 1
+                : id === 'journey'
+                  ? seed % 2
+                  : (seed * 13 + l.count) % p.options.length,
+          );
+        l.commit();
+        assert.ok(l.count < 4000);
+        if (seed === 1 && id === 'resolve36') {
+          const weights = p.options.map((o) => o.weight);
+          assert.equal(weights.length, 4);
+          assert.equal(
+            weights.reduce((a, b) => a + b),
+            100,
+          );
+          assert.equal(weights[0] + weights[1], Number(p.slot.why.match(/\d+/)[0]));
+          checked = true;
+        }
+        if (seed !== 1 && id === 'rebuild') {
+          assert.equal(l.state.reborn, true);
+          assert.ok(!l.state.flags.some((k) => ['源气', '可炼化', '雷劫'].includes(k)));
+          if (seed === 1426) assert.equal(l.state.path, '');
+          checked = true;
+        }
       }
-      if (seed !== 1 && id === 'rebuild') {
-        assert.equal(l.state.reborn, true);
-        assert.ok(!l.state.flags.some((k) => ['源气', '可炼化', '雷劫'].includes(k)));
-        if (seed === 1426) assert.equal(l.state.path, '');
-        checked = true;
-      }
-    }
-    assert.ok(checked);
-    assert.ok(l.state.path);
-    assert.deepEqual(Life.restore(l.pack()).state, l.state);
-  });
+      assert.ok(checked);
+      assert.ok(l.state.path);
+      assert.deepEqual(Engine.restore(l.pack()).state, l.state);
+    });

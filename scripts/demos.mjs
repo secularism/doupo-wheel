@@ -7,7 +7,18 @@ import assert from 'node:assert/strict';
 await mkdir('dist/demos', { recursive: true });
 const old = oldSchool(),
   ancestry = lineageOf(old.state);
-const wanted = new Set(['summons', 'assembly', 'vote', 'homecoming', 'explore', 'council', 'craft']);
+const wanted = new Set([
+  'summons',
+  'assembly',
+  'vote',
+  'homecoming',
+  'explore',
+  'council',
+  'craft',
+  'plan',
+  'desertDecision',
+  'expeditionChoice',
+]);
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')

@@ -5,7 +5,7 @@ import { realm, titleAt } from '../../engine/stats.js';
 import { lineageOf } from '../../engine/heritage.js';
 import { worldReport } from '../../engine/world.js';
 import { sectors, drawFace } from '../../web/wheel.js';
-const key = 'wheel.mini.40';
+const key = 'wheel.mini.41';
 Page({
   data: { busy: true, angle: 0, duration: 0, result: '', choices: [] },
   onReady() {
@@ -14,7 +14,9 @@ Page({
       .node(({ node }) => {
         this.disk = node;
         try {
-          this.session = new Session(wx.getStorageSync(key) || undefined);
+          this.session = new Session(
+            wx.getStorageSync(key) || wx.getStorageSync('wheel.mini.40') || undefined,
+          );
           this.display();
         } catch {
           this.setData({ busy: false, saved: '记录不可用，重开会覆盖', action: '重新开始' });

@@ -30,7 +30,7 @@ export async function offlineTest(browser) {
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.tap('#dial');
     await page.locator('.choice-btn').first().tap();
-    await page.waitForFunction(() => localStorage.getItem('doupo.40.save'));
+    await page.waitForFunction(() => localStorage.getItem('doupo.41.save'));
     await context.setOffline(true);
     await page.reload();
     assert.match(await page.textContent('#topic'), /修行难度/);

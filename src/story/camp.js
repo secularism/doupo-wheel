@@ -130,6 +130,9 @@ export function* camp(s, parent) {
   );
   if (turn.f.next === 'explore') return yield* explore(s, turn.round);
   if (turn.f.next !== 'brew') return;
+  yield* brew(s, turn.round);
+}
+export function* brew(s, parent) {
   const chance = clamp(45 + s.pill * 5 + s.soul * 4 + s.fires.length * 3, 45, 96);
   yield q(
     'craft',
@@ -139,7 +142,7 @@ export function* camp(s, parent) {
       buff('炼成灵丹', { elixirs: 1 }, chance - 10),
       buff('凝丹失手，领悟药理', { sense: 1 }, 100 - chance),
     ],
-    turn.round,
+    parent,
     '成丹率 ' + chance + '%，下一次休整时可服用、出售或赐给弟子。',
   );
 }

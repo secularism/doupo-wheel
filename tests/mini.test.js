@@ -60,3 +60,39 @@ test('微信页面打包后模拟接口，完整逐轮核对与 Web 同一局的
   assert.equal(data.ancestry.heir, '山村少年');
   assert.equal(page.turn.id, 'mode');
 });
+test('小程序升级迁移4.0原记录，新键保存旧规则，原键保留', async () => {
+  await mini();
+  const fixture = JSON.parse(await readFile('tests/fixtures/v40.json', 'utf8'));
+  const storage = new Map([['wheel.mini.40', fixture.life]]);
+  let page;
+  const ctx = new Proxy(
+    { measureText: (x) => ({ width: x.length * 22 }) },
+    { get: (o, k) => o[k] || (() => {}) },
+  );
+  runInNewContext(await readFile('dist/mini/pages/game.js', 'utf8'), {
+    Page: (value) => {
+      page = value;
+    },
+    wx: {
+      getStorageSync: (key) => storage.get(key),
+      setStorageSync: (key, value) => storage.set(key, JSON.parse(JSON.stringify(value))),
+    },
+    setTimeout: (cb) => cb(),
+    clearTimeout: () => {},
+  });
+  page.setData = (patch) => Object.assign(page.data, patch);
+  page.createSelectorQuery = () => ({
+    select() {
+      return this;
+    },
+    node(cb) {
+      cb({ node: { getContext: () => ctx } });
+      return this;
+    },
+    exec() {},
+  });
+  page.onReady();
+  assert.equal(page.turn.id, 'craft');
+  assert.deepEqual(storage.get('wheel.mini.40'), fixture.life);
+  assert.equal(storage.get('wheel.mini.41').rulesRevision, 40);
+});

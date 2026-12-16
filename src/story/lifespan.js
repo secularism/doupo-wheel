@@ -1,15 +1,22 @@
 import { nextStop, timeline } from './timeline.js';
-import { o, q, buff } from './../engine/options.js';
+import { o, q, buff, qChoice } from './../engine/options.js';
 import { finish } from './milestones.js';
 import { redline, limitsName, J, cn, flag, yearsLeft, H } from './../engine/stats.js';
 function* ageExit(s, parent) {
   const edge = redline(s);
   if (!edge || s.age < edge || s.ended) return;
   const goal = limitsName[s.rank],
-    why = edge + '岁仍未达到' + goal + '，停止冲关。按已有技艺、家族与亲友决定余生';
+    why = edge + '岁尚未达到' + goal + '，这是修炼进度提醒。可继续十年，或自主选择归宿；不是自然寿限';
   const end = (title, w, desc = title) =>
     finish(title, w, desc, { set: { retiredAt: s.age, missed: goal } });
   const list = [
+    buff(
+      '继续十年，重整根基',
+      { rate: -3 },
+      1,
+      { set: { deadlineDelay: (s.deadlineDelay || 0) + 10 } },
+      '本次修炼节奏放缓3点，延后进度提醒，仍可修炼与寻找机缘；不会延长自然寿限',
+    ),
     s.path && end(J.paths[s.path].retire, 4),
     end('放弃冲关，经营坊市', 3),
     end('回乡收徒', 2),
@@ -19,14 +26,8 @@ function* ageExit(s, parent) {
     s.lover && end('与道侣归隐', 5),
     flag(s, '内院') && end('留任迦南导师', 4),
     s.friend && end('与挚友开办商会', 4),
-    o(
-      '终生未破，老死',
-      { death: '终生未破，寿终', oldAge: true, set: { retiredAt: s.age, missed: goal } },
-      s.age >= 65 ? 5 : 1,
-      '此后未再突破，寿终正寝',
-    ),
   ];
-  yield q('ageExit', '破境大限', list, parent, why);
+  yield qChoice('ageExit', '修炼进度 · 是否继续', list, parent, why);
 }
 function* deepTrain(s, parent) {
   const left = yearsLeft(s),

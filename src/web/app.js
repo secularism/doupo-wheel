@@ -6,7 +6,11 @@ import { drawMap } from './map.js';
 import { landscapes, atlas } from './landscapes.js';
 import { Library } from './../data/library.js';
 import { sectors, drawFace, TURN, rotateIntoTurn, pace, spinDistance, targetSector } from './wheel.js';
-import { store, decode, encode, revision } from '../platform/save.js';
+import { store, decode, encode, revision, ruleLabel } from '../platform/save.js';
+import { SaveVault, CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY, RECOVERY_KEY } from '../platform/vault.js';
+import { dateLabel } from '../engine/calendar.js';
+import { lifespan, endingReason } from '../engine/longevity.js';
+import { autoDefaults, pauseReason, validateAutoSettings } from './auto-policy.js';
 import { zone } from '../story/timeline.js';
 import { assessment } from '../engine/assessment.js';
 import { WheelLife as current } from './../engine/index.js';
@@ -65,6 +69,7 @@ function paint(s, fx = '', label = '') {
     wait = WheelLife.yearsLeft(s);
   const goal = ['斗者', '斗师', '大斗师', '斗灵', '斗王', '斗皇', '斗宗'][s.rank];
   const stats = [
+    revision(life) >= 41 && s.year != null ? dateLabel(s) : '',
     s.upper
       ? '诛魔点 ' + s.merit
       : line && !s.ended
@@ -468,7 +473,7 @@ function openChoiceModal() {
     };
     list.appendChild(btn);
   });
-  if (entry.slot.id === 'explore' && WheelLife === current) drawMap(list, entry, life.state);
+  if (entry.slot.id === 'explore' && revision(life) >= 40) drawMap(list, entry, life.state);
   UX.openModal('choiceModal');
 }
 
@@ -560,12 +565,15 @@ face.addEventListener('keydown', (ev) => {
   }
 });
 const W36 = WheelLife,
-  key36 = 'doupo.40.save',
+  key36 = CURRENT_SAVE_KEY,
   $ = byId;
+const vault = new SaveVault(store);
 let book = { lives: 0, points: 0, marks: [], history: [], badges: [], worlds: [] },
   autoMode = '',
   timer36,
   blocked = false;
+let autoSettings = { ...autoDefaults };
+const autoSettingsKey = 'doupo.auto.settings';
 const label36 = {
   丹心: '感知＋2',
   余烬: '修炼＋7%',
@@ -668,10 +676,15 @@ function persist() {
   }
   if (blocked) return;
   try {
-    store.setItem(key36, dump36());
+    const text = dump36();
+    // Keep checkpoints without replaying and copying the whole history every turn.
+    const previous = store.getItem(key36);
+    if (previous && (life.count % 25 === 0 || life.state.ended) && previous !== text)
+      vault.backup(previous, '轮次检查点');
+    store.setItem(key36, text);
     $('saved').textContent = life.state.ended
       ? '此生已归档'
-      : (WheelLife === current ? '已存' : '旧局 ' + revision(life) / 10) + ' · 第 ' + life.count + ' 轮';
+      : (revision(life) >= 40 ? '已存' : '旧局 ' + revision(life) / 10) + ' · 第 ' + life.count + ' 轮';
   } catch {
     $('saved').textContent = '未能保存 · 请导出';
   }
@@ -722,6 +735,16 @@ function autoNext() {
     openChoiceModal();
     return;
   }
+  if (autoMode === '自定') {
+    const reason = pauseReason(entry, autoSettings);
+    if (reason) {
+      stopAuto();
+      showAnswer('已暂停 · ' + reason);
+      return;
+    }
+    play();
+    return;
+  }
   const danger = entry.options.some((x) => x.option.f.death),
     id = entry.slot.id;
   if (
@@ -762,6 +785,50 @@ $('auto').onclick = () => {
         },
       ],
     ]);
+  section36(
+    '自定义暂停条件',
+    '自主选择始终暂停。取消下列选项允许自动执行对应随机轮，可能消耗资源或结束人生。',
+  );
+  try {
+    const stored = store.getItem(autoSettingsKey);
+    if (stored) autoSettings = validateAutoSettings(JSON.parse(stored));
+  } catch {
+    el36('p', '已保存的自动设置不可用，当前使用安全默认设置。');
+    autoSettings = { ...autoDefaults };
+  }
+  for (const [key, label] of [
+    ['breakthrough', '大境界突破前暂停'],
+    ['story', '关键剧情前暂停'],
+    ['fire', '异火机缘前暂停'],
+    ['resources', '消耗商金、灵草、灵丹或免死前暂停'],
+    ['danger', '可能身亡时暂停'],
+  ]) {
+    const line = el36('label', '');
+    line.className = 'auto-setting';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = autoSettings[key];
+    checkbox.onchange = () => {
+      autoSettings = { ...autoSettings, [key]: checkbox.checked };
+    };
+    line.append(checkbox, document.createTextNode(label));
+  }
+  buttons36([
+    [
+      '按自定义条件开始',
+      () => {
+        try {
+          store.setItem(autoSettingsKey, JSON.stringify(autoSettings));
+        } catch {
+          alert('自动设置未能保存，本次仍按所选条件运行。');
+        }
+        UX.closeModal('panel');
+        autoMode = '自定';
+        $('auto').textContent = '暂停';
+        autoNext();
+      },
+    ],
+  ]);
 };
 function report36(s) {
   const name = s.species || s.clan || s.route,
@@ -841,10 +908,14 @@ function after36(before) {
     summary();
     return;
   }
+  const newFire = s.fires.length > before.fires.length;
+  const awakening = (s.bloodAwake && !before.blood) || (s.form && !before.form);
   if (
     autoMode &&
     autoMode !== '到底' &&
-    (s.fires.length > before.fires.length || (s.bloodAwake && !before.blood) || (s.form && !before.form))
+    (autoMode === '自定'
+      ? (autoSettings.fire && newFire) || (autoSettings.story && awakening)
+      : newFire || awakening)
   )
     stopAuto();
   if (autoMode) timer36 = setTimeout(autoNext, UX.speed() > 5 ? 85 : 330);
@@ -853,12 +924,29 @@ $('goals').onclick = () => {
   const s = life.state,
     v = W36.vocations[s.vocation];
   open36('机缘与志业');
+  if (revision(life) >= 43)
+    section36(
+      '寿元与结束条件',
+      `当前${s.age ?? '未知'}岁。${Number.isFinite(lifespan(s)) ? '本局自然寿限' + lifespan(s) + '岁' : '已超出凡俗寿限'}。寿限是游戏平衡参数。归隐、志业完成后退场由你选择；主动险地与其他危险剧情可能遇险身亡。破境进度提醒可以选择继续，不等于寿终。`,
+    );
+  if (revision(life) >= 41 && s.rank >= 0 && !s.ended)
+    section36(
+      '人生安排',
+      dateLabel(s) +
+        '\n' +
+        (entry?.slot.id === 'plan'
+          ? '本轮可安排事务。关闭面板并点击轮盘，选择修炼、游历、坊市、炼丹或寄信。'
+          : s.roundsLived < (s.planUntil || 0)
+            ? '连续修炼安排尚余 ' + (s.planUntil - s.roundsLived) + ' 次，重大抉择仍会暂停。'
+            : '完成当前事件后，在下一次修炼前安排事务。') +
+        '\n游戏纪年每年360日，每月30日。事务耗时独立累计，随后继续修炼；跨年优先处理剧情。',
+    );
   if (s.vocation && revision(life) >= 37)
     section36(
       '山野休整',
       `灵草 ${s.herbs}　灵丹 ${s.elixirs}　山门 ${s.sect} 阶　弟子 ${s.pupil} 阶\n每五次常规修行有一次休整，可炼丹、经营山门或培养弟子。`,
     );
-  if (s.vocation && s.chapter36 < 4 && WheelLife === current) {
+  if (s.vocation && s.chapter36 < 4 && revision(life) >= 40) {
     const a = assessment(s);
     section36(
       '下一章考核 · ' + a.chance + '%',
@@ -1016,6 +1104,17 @@ function renew36(mark = '') {
     !confirm('本世尚未结束。重开将覆盖当前进度，保留图鉴与历代记录。确定重开？')
   )
     return;
+  if (!trial) {
+    try {
+      if (blocked) {
+        const raw = store.getItem(key36);
+        if (raw) store.setItem(RECOVERY_KEY, raw);
+      } else if (life.count) vault.backup(dump36(), '重开前备份');
+    } catch (error) {
+      vaultError(error);
+      return;
+    }
+  }
   blocked = false;
   fresh(mark);
   persist();
@@ -1063,6 +1162,7 @@ function exportText() {
 }
 function summary() {
   const box = open36('此生终章');
+  if (revision(life) >= 43) section36('本次结束依据', endingReason(life.state));
   const h = report36(life.state),
     c = document.createElement('canvas');
   c.width = 840;
@@ -1101,7 +1201,7 @@ function summary() {
         i === 0 || i === 7 ? '#ffdda1' : '#d7e2e8',
       ),
     );
-  line('山 河 寻 踪    /    4.0', 1000, 20, '#c9a96e');
+  line('万 世 轮 回    /    ' + ruleLabel(revision(life)), 1000, 20, '#c9a96e');
   const img = el36('img', '', box);
   img.src = c.toDataURL();
   img.alt = h.text;
@@ -1125,6 +1225,7 @@ function summary() {
 }
 function files36() {
   if (trial) return sampleMenu();
+  stopAuto();
   open36('存档与纪事');
   section36(
     '本机自动续玩',
@@ -1136,11 +1237,19 @@ function files36() {
   buttons36([
     [
       '导出存档',
-      () => download36('万世轮回' + revision(life) / 10 + '.json', dump36(), 'application/json'),
+      () => download36('万世轮回-' + ruleLabel(revision(life)) + '.json', dump36(), 'application/json'),
     ],
     ['导入存档', import36],
     ['导出纪事', exportText],
   ]);
+  renderVault();
+  if (store.getItem(RECOVERY_KEY))
+    buttons36([
+      [
+        '导出保留的损坏原记录',
+        () => download36('万世轮回-待修复原记录.json', store.getItem(RECOVERY_KEY), 'application/json'),
+      ],
+    ]);
   section36(
     '操作提示',
     '轻触轮盘或按空格转动。金星事件由你决定，出现成功率时再转一轮判定。自动模式会停在抉择处。\n“天下”看人物与世界变化，“机缘”看志业和材料。“轮回”可查最近八世。',
@@ -1152,6 +1261,118 @@ function files36() {
     );
   if (life.state.ended) buttons36([['人生卡片', summary]]);
 }
+function saveSummary(data) {
+  const s = data.run.state;
+  return [
+    '规则 ' + ruleLabel(revision(data.run)),
+    '第 ' + data.run.count + ' 轮',
+    s.age == null ? '尚未降生' : s.age + ' 岁',
+    data.rules.realm(s),
+    s.region || '',
+    s.ended ? '此生已结束' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function vaultError(error) {
+  alert('操作未完成：' + error.message + '。当前进度保留，可先导出文件。');
+}
+function renderVault() {
+  section36('六个人生档位', '档位保存本世、轮回记录和图鉴。载入前会备份当前正式进度。');
+  let data;
+  try {
+    data = vault.read();
+  } catch (error) {
+    el36('p', error.message + '。仍可导出当前进度。');
+    return;
+  }
+  data.manual.forEach((entry, index) => {
+    const card = el36('section', '');
+    card.className = 'save-slot';
+    el36('h4', '档位 ' + (index + 1) + ' · ' + (entry?.name || '空档位'), card);
+    if (entry) {
+      try {
+        el36('p', saveSummary(decode(entry.text)), card);
+        el36('small', new Date(entry.at).toLocaleString(), card);
+      } catch {
+        el36('p', '此档位内容无法读取，仍可导出原文件。', card);
+      }
+    }
+    const row = el36('div', '', card);
+    row.className = 'row36';
+    const button = (label, action) => {
+      const node = el36('button', label, row);
+      node.type = 'button';
+      node.onclick = action;
+    };
+    button(entry ? '覆盖保存' : '保存到此档', () => {
+      if (mode === 'spinning') return alert('请待转盘停稳后保存');
+      if (blocked) return alert('原自动存档尚未恢复，请先导出或恢复备份');
+      if (entry && !confirm('覆盖档位 ' + (index + 1) + '？')) return;
+      const name = prompt('为这段人生命名', entry?.name || '第 ' + life.count + ' 轮');
+      if (name === null) return;
+      try {
+        vault.saveSlot(index, dump36(), name);
+        files36();
+      } catch (error) {
+        vaultError(error);
+      }
+    });
+    if (!entry) return;
+    button('预览载入', () => previewLoad(entry.text, entry.name));
+    button('导出此档', () =>
+      download36('万世轮回-档位' + (index + 1) + '.json', entry.text, 'application/json'),
+    );
+    button('删除', () => {
+      if (!confirm('删除档位 ' + (index + 1) + '？当前人生不会改变。')) return;
+      try {
+        vault.removeSlot(index);
+        files36();
+      } catch (error) {
+        vaultError(error);
+      }
+    });
+  });
+  section36(
+    '最近三次备份',
+    '每25轮及终局保留检查点，手动载入前也会备份。备份存放在当前浏览器中，重要进度仍建议导出。',
+  );
+  if (!data.backups.length) el36('p', '尚无备份。');
+  data.backups.forEach((entry) => {
+    section36(entry.name, new Date(entry.at).toLocaleString());
+    buttons36([
+      ['预览恢复', () => previewLoad(entry.text, entry.name)],
+      ['导出备份', () => download36('万世轮回-备份.json', entry.text, 'application/json')],
+    ]);
+  });
+}
+function previewLoad(text, name = '导入文件') {
+  if (mode === 'spinning') return alert('请待转盘停稳后再载入');
+  stopAuto();
+  try {
+    const parsed = decode(text);
+    open36('载入预览 · ' + name);
+    section36('即将载入', saveSummary(parsed));
+    section36('轮回记录', '已历 ' + parsed.book.lives + ' 世 · 藏品 ' + parsed.seen.length + ' 项');
+    section36('替换范围', '确认后替换当前人生和轮回记录，已有藏品合并。当前正式进度先存入备份。');
+    buttons36([
+      [
+        '确认载入并备份',
+        () => {
+          try {
+            const restored = vault.replaceCurrent(text, blocked ? store.getItem(key36) : dump36());
+            install36(restored);
+          } catch (error) {
+            vaultError(error);
+          }
+        },
+      ],
+      ['取消返回', files36],
+    ]);
+  } catch (error) {
+    vaultError(error);
+  }
+}
 function import36() {
   const file = document.createElement('input');
   file.type = 'file';
@@ -1161,13 +1382,7 @@ function import36() {
     if (!f) return;
     try {
       if (f.size > 4000000) throw Error();
-      const d = parse36(await f.text());
-      if (mode === 'spinning') {
-        alert('请待转盘停稳后再导入');
-        return;
-      }
-      if (confirm('载入第 ' + d.run.count + ' 轮，并替换本机轮回记录和当前进度？已有藏品将合并。'))
-        install36(d);
+      previewLoad(await f.text(), f.name);
     } catch {
       alert('存档格式或版本不匹配，当前进度保留。');
     }
@@ -1183,6 +1398,9 @@ const samples = {
   explore: '山河游历',
   craft: '开炉炼丹',
   council: '天府急令',
+  plan: '安排人生',
+  desertDecision: '沙海抉择',
+  expeditionChoice: '险地探宝',
 };
 function sampleMenu() {
   if (mode === 'spinning') return;
@@ -1241,7 +1459,9 @@ for (const id of ['panel', 'choiceModal']) {
     .setAttribute('aria-labelledby', id === 'panel' ? 'panelTitle' : 'choiceTitle');
   node.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
-    const buttons = node.querySelectorAll('button:not(:disabled)'),
+    const buttons = node.querySelectorAll(
+        'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)',
+      ),
       first = buttons[0],
       last = buttons[buttons.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -1254,7 +1474,7 @@ for (const id of ['panel', 'choiceModal']) {
   });
 }
 try {
-  const raw = store.getItem(key36);
+  const raw = store.getItem(key36) || store.getItem(PREVIOUS_SAVE_KEY);
   if (raw) install36(parse36(raw));
   else fresh();
 } catch {

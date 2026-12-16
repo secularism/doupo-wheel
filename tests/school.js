@@ -1,6 +1,6 @@
 import { Life } from '../src/engine/life.js';
-export function oldSchool() {
-  const l = new Life(1);
+export function oldSchool(Engine = Life) {
+  const l = new Engine(1);
   while (!l.state.ended) {
     const p = l.peek();
     if (p.slot.choose) {

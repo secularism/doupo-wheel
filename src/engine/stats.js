@@ -85,6 +85,7 @@ function statsText(d) {
     .join('，');
 }
 const initial = () => ({
+  day: 0,
   herbs: 1,
   elixirs: 0,
   pupil: 0,
@@ -150,7 +151,7 @@ const deadlines = [21, 26, 32, 40, 50, 65, 85];
 const redline = (s) =>
   human(s) && s.rank >= 0 && !s.upper && !s.emperor
     ? deadlines[s.rank]
-      ? deadlines[s.rank] + (s.extraYears || 0)
+      ? deadlines[s.rank] + (s.extraYears || 0) + (s.deadlineDelay || 0)
       : 0
     : 0;
 const privilege = (s) =>

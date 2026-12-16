@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decode, revision } from '../src/platform/save.js';
-import { Life } from '../src/engine/life.js';
+import { WheelLife } from '../src/compat/v41.js';
+const { Life } = WheelLife;
 import { oldSchool } from './school.js';
 import { lineageOf } from '../src/engine/heritage.js';
 import { ageHouse } from '../src/story/school.js';
@@ -31,8 +32,8 @@ test('3.8 家书原始存档继续运行，旧规则不插入新剧情', () => {
   assert.ok(l.state.ended);
   assert.equal(l.state.oldSect, undefined);
 });
-test('同一种子经历三世，旧门抉择改变表决、第三世初始关系和营地选项', () => {
-  const old = oldSchool();
+test('冻结4.1首版同一种子经历三世，旧门抉择改变表决、第三世初始关系和营地选项', () => {
+  const old = oldSchool(Life);
   const outcomes = [];
   for (const [choice, odds, verdict, action] of [
     ['抄录', 73, '同盟', '请旧门护道'],

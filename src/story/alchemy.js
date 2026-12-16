@@ -37,6 +37,7 @@ const fireInfo = {
   虚无吞炎: '远古与魂族机缘 · 每次修行额外获得本境6%修为',
 };
 function availableFire(s, n) {
+  if (n === '青莲地心火' && s.desert?.owner && s.desert.owner !== '散落') return false;
   if (!H.canon(s)) return true;
   const y = s.year;
   if (n === '青莲地心火') return y <= 2;

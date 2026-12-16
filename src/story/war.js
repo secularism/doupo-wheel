@@ -99,7 +99,7 @@ function* ancientReturn(s, parent) {
   const travel = (name, year, w) =>
     o(
       name,
-      { jump: year, set: { hasOrigin: stored, hermit: true } },
+      { jump: year, stasis: true, set: { hasOrigin: stored, hermit: true } },
       w,
       (stored ? '封存一缕源气，' : '') + '出关于' + H.at(year)[1],
     );

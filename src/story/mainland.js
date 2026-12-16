@@ -1,4 +1,5 @@
 import { fire } from './fire.js';
+import { desertQuest } from './desert.js';
 import { battle } from './battle.js';
 import { rival } from './rival.js';
 import { duel, cloudTrial, decide } from './choices.js';
@@ -96,6 +97,10 @@ function* storyScene(s, parent) {
       flag(s, '药老认可') && buff('药老传授玄阶功法', { rate: 28 }, 6),
     ];
   } else if (t === 2) {
+    if (!s.desert && !s.fires.includes('青莲地心火')) {
+      yield* desertQuest(s, parent);
+      return;
+    }
     title = '沙漠寻火';
     list = [
       gain('吸收青莲地火余温', 14),

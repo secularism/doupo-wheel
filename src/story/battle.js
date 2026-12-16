@@ -2,7 +2,7 @@ import { treasure } from './treasure.js';
 import { special, awake } from './beasts.js';
 import { chance } from './emperor.js';
 import { sideVisit } from './paths.js';
-import { q, o, xp, buff, die } from './../engine/options.js';
+import { q, qChoice, o, xp, buff, die } from './../engine/options.js';
 import { flag, B, W, L, S, H, J, large, redline } from './../engine/stats.js';
 import { zone, timeline } from './timeline.js';
 import { force, strength } from './../engine/odds.js';
@@ -204,14 +204,14 @@ function* shelter(s, parent) {
     buff('留在当世修炼', { rate: 12 }, 6, { set: { stasisAt: safe } }),
     o(
       B(s) ? '血脉沉眠' : '封入远古遗迹',
-      { jump: dest, set: { stasisAt: safe }, d: { armor: 12 } },
+      { jump: dest, stasis: true, set: { stasisAt: safe }, d: { armor: 12 } },
       3,
       '苏醒于' + H.at(dest)[1],
     ),
     s.rank >= 4 &&
       o(
         '进入时空秘境',
-        { jump: dest, set: { stasisAt: safe }, d: { pass: 6 } },
+        { jump: dest, stasis: true, set: { stasisAt: safe }, d: { pass: 6 } },
         2,
         '出关时进入' + H.at(dest)[1],
       ),
@@ -220,7 +220,7 @@ function* shelter(s, parent) {
     options.push(
       o(
         '沉眠至药老时代',
-        { jump: -50, set: { stasisAt: safe }, d: { rate: 10 } },
+        { jump: -50, stasis: true, set: { stasisAt: safe }, d: { rate: 10 } },
         3,
         '从韩枫弑师继续修炼',
       ),
@@ -229,12 +229,18 @@ function* shelter(s, parent) {
     options.push(
       o(
         '封印至萧炎出生',
-        { jump: -15, set: { stasisAt: safe }, d: { pass: 7 } },
+        { jump: -15, stasis: true, set: { stasisAt: safe }, d: { pass: 7 } },
         6,
         '萧族保留传承，改抽帝裔线',
       ),
     );
-  const h = yield q('stasis', '跨世机缘', options, parent, '上古秘境或兽族沉眠可跨时代，保留修为与能力');
+  const h = yield qChoice(
+    'stasis',
+    '跨世机缘',
+    options,
+    parent,
+    '封存可跨时代，保留修为与能力，生理年龄只增加1岁，其余历法时间记入封存年数。',
+  );
   if (h.f.jump) yield* timeline(s, h.round);
 }
 
