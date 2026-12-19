@@ -485,6 +485,13 @@ function openChoiceModal(combatTransition = null) {
         ) || '点击选择';
       btn.appendChild(strong);
       btn.appendChild(small);
+      const meta = actionMeta(option);
+      if (meta.length) {
+        const detail = document.createElement('span');
+        detail.className = 'choice-meta';
+        detail.textContent = meta.join('　');
+        btn.appendChild(detail);
+      }
       btn.onclick = () => choose(idx);
       list.appendChild(btn);
     });
@@ -689,6 +696,28 @@ function goalProgress(title, value, max, detail) {
   meter.setAttribute('aria-label', title);
   section.append(meter);
   el36('small', `${Math.max(0, value)} / ${max} · ${detail}`, section);
+}
+const actionStatNames = {
+  herbs: '灵草',
+  elixirs: '灵丹',
+  silver: '商金',
+  ward: '免死',
+  scars: '暗伤',
+  armor: '防御',
+};
+function actionMeta(option) {
+  const f = option.f || {};
+  const meta = [];
+  if (Number.isFinite(f.days) && f.days > 0) meta.push(`耗时${f.days}日`);
+  if (Number.isFinite(f.dt) && f.dt > 0) meta.push(`推进${f.dt}年`);
+  for (const [key, value] of Object.entries(f.d || {})) {
+    if (!Number.isFinite(value) || !value) continue;
+    const name = actionStatNames[key] || key;
+    meta.push(`${value < 0 ? '消耗' : '获得'}${name}${Math.abs(value)}`);
+  }
+  const riskText = [option.label, option.desc, f.death].filter(Boolean).join('');
+  if (f.death || /身亡|死亡|致命|风险|反噬|炸鼎|失败|暗伤/.test(riskText)) meta.push('风险见后续判定');
+  return meta;
 }
 function buttons36(items) {
   const row = el36('div', '');

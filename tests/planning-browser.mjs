@@ -22,10 +22,13 @@ try {
   assert.equal(before.run.peek().slot.id, 'plan');
   await page.click('#dial');
   await page.getByRole('button', { name: /^山河游历/ }).waitFor();
+  const travel = page.getByRole('button', { name: /^山河游历/ });
+  await travel.locator('.choice-meta').waitFor();
+  assert.match(await travel.locator('.choice-meta').textContent(), /耗时20日/);
   await page.screenshot({ path: 'test-results/planning-desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/planning-phone.png' });
-  await page.getByRole('button', { name: /^山河游历/ }).click();
+  await travel.click();
   await page.waitForSelector('#dial[aria-disabled=false]');
   const saved = await page.evaluate((key) => localStorage.getItem(key), CURRENT_SAVE_KEY);
   const after = decode(saved);

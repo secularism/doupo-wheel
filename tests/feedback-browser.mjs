@@ -19,6 +19,7 @@ try {
   }
   await page.click('#dial');
   assert.equal(await page.locator('.choice-btn').count(), 8);
+  assert.ok((await page.locator('.choice-meta').count()) >= 1);
   await page.screenshot({ path: 'test-results/traits-phone.png' });
   const chosen = await page.locator('.choice-btn').first().textContent();
   await page.locator('.choice-btn').first().click();
