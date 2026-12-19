@@ -189,11 +189,16 @@ function paint(s, fx = '', label = '') {
         : '距突破还差 ' + (need - s.exp) + ' 修为'
       : '';
   const choiceHint = !s.ended && entry?.slot.choose && !fx ? '【关键抉择】点击轮盘自主决断' : '';
-  effect.textContent = s.ended
-    ? s.ending === label
-      ? ''
-      : s.ending
-    : choiceHint || trial || pfx.join(' · ') || xpHint;
+  if (s.ended && revision(life) >= 43) {
+    const evaluation = evaluateEnding(s);
+    effect.textContent = `${s.ending === label ? '' : s.ending + ' · '}终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
+  } else {
+    effect.textContent = s.ended
+      ? s.ending === label
+        ? ''
+        : s.ending
+      : choiceHint || trial || pfx.join(' · ') || xpHint;
+  }
   fitBox('effect', 3.58, 2.4);
 }
 function showAnswer(t) {

@@ -51,6 +51,7 @@ try {
   await page.getByText(/当前年龄为结束冒险时的年龄，仍然在世/).waitFor();
   await page.getByText('这一生如何评判', { exact: true }).waitFor();
   await page.getByText(/\/100/).waitFor();
+  await page.getByText(/终局评价 .*\/100/).waitFor();
   const endingText = await page.locator('#panelBody').textContent();
   assert.match(endingText, /修为根基/);
   assert.match(endingText, /因果与传承/);
