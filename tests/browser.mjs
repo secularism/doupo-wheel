@@ -117,10 +117,15 @@ try {
     run.commit();
   }
   assert.equal(run.peek().slot.id, 'camp');
-  await page.evaluate(
-    (text) => localStorage.setItem('doupo.41.save', text),
-    encode(run, (await saved()).book, []),
-  );
+  const campSave = encode(run, (await saved()).book, []);
+  await page.evaluate((text) => localStorage.setItem('doupo.41.save', text), campSave);
+  await page.reload();
+  await page.click('#dial');
+  const campBefore = Life.restore((await saved()).life).state.herbs;
+  await page.getByText('采集灵草', { exact: true }).click();
+  assert.equal(Life.restore((await saved()).life).state.herbs, campBefore + 2);
+  assert.equal(await page.locator('#choiceModal:not([hidden])').count(), 0);
+  await page.evaluate((text) => localStorage.setItem('doupo.41.save', text), campSave);
   await page.reload();
   await page.click('#dial');
   await page.getByText('展开山河图', { exact: true }).click();
