@@ -125,8 +125,6 @@ try {
   await page.click('#dial');
   await page.getByText('展开山河图', { exact: true }).click();
   await page.locator('.valley').waitFor();
-  await page.waitForSelector('#dial[aria-disabled=false]');
-  await page.click('#dial');
   await page.locator('.valley').press('ArrowRight');
   await page.getByText('前方山势陡峭，请绕行').waitFor();
   await page.locator('.sideQuest').first().click();
