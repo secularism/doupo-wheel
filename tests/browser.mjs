@@ -129,6 +129,9 @@ try {
   await page.getByText('前方山势陡峭，请绕行').waitFor();
   await page.locator('.sideQuest').first().click();
   await page.locator('.valley').press('Enter');
+  await page.waitForSelector('#dial[aria-disabled=false]');
+  await page.click('#dial');
+  await page.waitForSelector('#dial[aria-disabled=false]');
   await page.reload();
   await page.locator('.valley').waitFor();
   await page.getByText('帮忙捞起药箱').click();
