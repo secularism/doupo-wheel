@@ -1228,7 +1228,7 @@ function summary() {
     ctx.fillText(text, 420, y, 710);
   };
   line('斗 破 苍 穹   ·   万 世 轮 回', 118, 26, '#c1a576');
-  line('第 ' + book.lives + ' 世', 203, 46, '#ffe2aa');
+  line('第 ' + Math.max(1, book.lives) + ' 世', 203, 46, '#ffe2aa');
   for (let i = 0; i < 3; i++) {
     ctx.beginPath();
     ctx.arc(420, 193, 115 + 14 * i, 0, Math.PI * 2);
@@ -1248,7 +1248,7 @@ function summary() {
   line('万 世 轮 回    /    ' + ruleLabel(revision(life)), 1000, 20, '#c9a96e');
   const img = el36('img', '', box);
   img.src = c.toDataURL();
-  img.alt = h.text;
+  img.alt = `第 ${Math.max(1, book.lives)} 世\n${h.text}`;
   if (h.ancestry) section36('留给下一世', inscription(h.ancestry));
   buttons36([
     [

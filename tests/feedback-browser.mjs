@@ -55,6 +55,7 @@ try {
   const endingText = await page.locator('#panelBody').textContent();
   assert.match(endingText, /修为根基/);
   assert.match(endingText, /因果与传承/);
+  assert.match(await page.locator('#panelBody img').getAttribute('alt'), /第 1 世/);
   await page.screenshot({ path: 'test-results/ending-phone.png' });
   assert.deepEqual(errors, []);
   console.log(
