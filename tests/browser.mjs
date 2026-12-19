@@ -124,6 +124,7 @@ try {
   await page.reload();
   await page.click('#dial');
   await page.getByText('展开山河图', { exact: true }).click();
+  await page.locator('.valley').waitFor();
   await page.waitForSelector('#dial[aria-disabled=false]');
   await page.click('#dial');
   await page.locator('.valley').press('ArrowRight');

@@ -466,7 +466,7 @@ function openChoiceModal(combatTransition = null) {
   const choose = (idx) => {
     UX.closeModal('choiceModal');
     life.choose(idx);
-    if (entry.slot.id === 'plan') commitChosenDirectly();
+    if (entry.slot.id === 'plan' || entry.slot.id === 'camp') commitChosenDirectly();
     else spinToChosen(true);
   };
   if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
