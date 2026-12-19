@@ -517,7 +517,8 @@ function commitChosenDirectly() {
   face.setAttribute('aria-disabled', 'false');
   UX.result(before, life.state, previous, label);
   after36(before);
-  if (!life.state.ended && entry?.slot.choose) openChoiceModal();
+  if (!life.state.ended && (entry?.slot.choose || entry?.slot.id === 'explore' || entry?.slot.scene))
+    openChoiceModal();
 }
 
 function spinToChosen(fast = false) {
