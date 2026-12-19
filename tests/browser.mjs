@@ -139,11 +139,14 @@ try {
   await page.locator('.landmark').first().click();
   await shot('map');
   await page.locator('.valley').press('Enter');
+  if (await page.locator('#choiceModal:not([hidden])').count())
+    await page.locator('#choiceList .choice-btn').first().click();
   await page.waitForSelector('#dial[aria-disabled=false]');
   const mapRun = Life.restore((await saved()).life);
   assert.deepEqual(mapRun.state.visited, ['药谷']);
   assert.equal(mapRun.peek().slot.id, 'trailRoll');
-  await page.click('#dial');
+  if (await page.locator('#choiceModal:not([hidden])').count())
+    await page.locator('#choiceList .choice-btn').first().click();
   await page.waitForSelector('#dial[aria-disabled=false]');
   await page.click('#ties');
   await page.getByText('故人行迹 · 年度推演').waitFor();
