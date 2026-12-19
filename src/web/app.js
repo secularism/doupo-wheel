@@ -12,6 +12,7 @@ import { store, decode, encode, revision, ruleLabel } from '../platform/save.js'
 import { SaveVault, CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY, RECOVERY_KEY } from '../platform/vault.js';
 import { dateLabel } from '../engine/calendar.js';
 import { lifespan, endingReason } from '../engine/longevity.js';
+import { evaluateEnding } from '../engine/ending.js';
 import { autoDefaults, pauseReason, validateAutoSettings } from './auto-policy.js';
 import { zone } from '../story/timeline.js';
 import { assessment } from '../engine/assessment.js';
@@ -1190,7 +1191,17 @@ function exportText() {
 }
 function summary() {
   const box = open36('此生终章');
-  if (revision(life) >= 43) section36('本次结束依据', endingReason(life.state));
+  if (revision(life) >= 43) {
+    section36('本次结束依据', endingReason(life.state));
+    const evaluation = evaluateEnding(life.state);
+    section36(
+      '这一生如何评判',
+      `${evaluation.grade} · ${evaluation.score}/100\n${evaluation.reason}\n${evaluation.factors
+        .filter((item) => item.points !== 0)
+        .map((item) => `${item.points > 0 ? '+' : ''}${item.points} ${item.label} · ${item.detail}`)
+        .join('\n')}`,
+    );
+  }
   const h = report36(life.state),
     c = document.createElement('canvas');
   c.width = 840;

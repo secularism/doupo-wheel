@@ -8,6 +8,7 @@ import { ageExit } from '../src/story/lifespan.js';
 import { parting } from '../src/story/milestones.js';
 import { expedition, expeditionOdds } from '../src/story/expedition.js';
 import { trialChance } from '../src/engine/odds.js';
+import { evaluateEnding } from '../src/engine/ending.js';
 
 test('all eight traits are offered, chosen traits are removed from the second choice', () => {
   const s = initial(),
@@ -73,4 +74,27 @@ test('sealed travel preserves biological lifespan while ordinary travel ages nor
   assert.equal(before.age, 46);
   const ordinary = apply({ ...before, year: 0 }, { f: { jump: 10 } });
   assert.equal(ordinary.age, 56);
+});
+
+test('ending evaluation explains score without changing ending state', () => {
+  const base = {
+    ...initial(),
+    rank: 5,
+    vocation: '丹道',
+    renown36: 3,
+    pathRank: 2,
+    fires: ['青莲地心火'],
+    friend: '小医仙',
+    protege: '弟子',
+    ended: true,
+    ending: '开创丹道世家',
+  };
+  const result = evaluateEnding(base);
+  assert.equal(base.ended, true);
+  assert.equal(result.grade, '一方宗师');
+  assert.ok(result.score >= 70 && result.score < 85);
+  assert.ok(result.factors.some((item) => item.label === '志业完成'));
+  const fallen = evaluateEnding({ ...base, dead: true, endKind: 'battle' });
+  assert.ok(fallen.score < result.score);
+  assert.match(fallen.reason, /提前终止/);
 });
