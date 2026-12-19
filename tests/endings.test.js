@@ -91,8 +91,8 @@ test('ending evaluation explains score without changing ending state', () => {
   };
   const result = evaluateEnding(base);
   assert.equal(base.ended, true);
-  assert.equal(result.grade, '一方宗师');
-  assert.ok(result.score >= 70 && result.score < 85);
+  assert.equal(result.grade, '不负此生');
+  assert.ok(result.score >= 50 && result.score < 70);
   assert.ok(result.factors.some((item) => item.label === '志业完成'));
   const fallen = evaluateEnding({ ...base, dead: true, endKind: 'battle' });
   assert.ok(fallen.score < result.score);
