@@ -518,6 +518,7 @@ function commitChosenDirectly() {
   UX.result(before, life.state, previous, label);
   after36(before);
   showDeck();
+  showAnswer(label);
   if (!life.state.ended && (entry?.slot.choose || entry?.slot.id === 'explore' || entry?.slot.scene))
     openChoiceModal();
 }
