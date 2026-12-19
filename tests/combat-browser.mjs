@@ -15,6 +15,7 @@ try {
   await page.reload();
   await page.click('#dial');
   await page.locator('.combat-board').waitFor();
+  assert.equal(await page.locator('.combat-gauges meter').count(), 2);
   await page.screenshot({ path: 'test-results/combat-phone.png' });
   const saved = async () =>
     decode(await page.evaluate((k) => localStorage.getItem(k), CURRENT_SAVE_KEY)).run;
@@ -25,6 +26,10 @@ try {
     document.querySelector('.combat-status')?.textContent.includes('第1拍'),
   );
   assert.equal((await saved()).state.desert.battle.tick, initialTick + 1);
+  assert.equal(
+    await page.locator('.combat-board').evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  );
   await page.reload();
   await page.click('#dial');
   assert.equal((await saved()).state.desert.battle.tick, 1);
@@ -64,6 +69,24 @@ try {
   await page.reload();
   await page.click('#dial');
   await page.screenshot({ path: 'test-results/combat-desktop.png' });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const board = page.locator('.combat-board');
+  for (let n = 0; n < 10 && !(await page.locator('.combat-warning').count()); n++)
+    await board.press(' ');
+  assert.equal(await page.locator('.combat-warning').count(), 5);
+  assert.ok(
+    await page
+      .locator('.combat-warning')
+      .first()
+      .evaluate((el) => el.getAnimations().length > 0),
+  );
+  await page.screenshot({ path: 'test-results/combat-warning.png' });
+  const hp = (await saved()).state.desert.battle.hero.hp;
+  await board.press(' ');
+  assert.ok((await saved()).state.desert.battle.hero.hp < hp);
+  assert.equal(await page.locator('.combat-warning').count(), 0);
+  assert.equal(await board.locator('text').count(), 1);
+  await board.locator('text').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   console.log(
     'Combat Edge OK: phone/desktop, keyboard, direct scene update, mid-battle reload, tactical victory and reward',

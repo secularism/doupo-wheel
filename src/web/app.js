@@ -37,6 +37,7 @@ let life,
   parts,
   rotation,
   frameId = 0;
+
 function fitBox(id, size, min = 1.5) {
   const e = byId(id);
   e.style.fontSize = size + 'cqw';
@@ -447,43 +448,52 @@ const UX = (() => {
   };
 })();
 
-function openChoiceModal() {
+function openChoiceModal(combatTransition = null) {
   stopAuto();
   const list = byId('choiceList');
   byId('choiceTitle').textContent = entry.slot.title;
   byId('choiceWhy').textContent = entry.slot.why || '做出你的命运抉择：';
   list.innerHTML = '';
   if (entry.slot.id === 'camp' && life.state.pill && life.state.herbs) showVessel(list, life.state);
-  entry.options.forEach(({ option }, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'choice-btn';
-    let fx = '';
-    fx = WheelLife.preview(life.state, option);
-    const strong = document.createElement('strong');
-    strong.textContent = option.label;
-    const small = document.createElement('small');
-    small.textContent =
-      [...new Set([option.desc, fx].filter(Boolean).flatMap((text) => text.split(' · ')))].join(' · ') ||
-      '点击选择';
-    btn.appendChild(strong);
-    btn.appendChild(small);
-    btn.onclick = () => {
-      UX.closeModal('choiceModal');
-      life.choose(idx);
-      spinToChosen(true);
-    };
-    list.appendChild(btn);
-  });
+  const combat = entry.slot.scene?.type === 'combat';
+  byId('choiceWhy').hidden = combat;
+  const choose = (idx) => {
+    UX.closeModal('choiceModal');
+    life.choose(idx);
+    spinToChosen(true);
+  };
+  if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
+  else
+    entry.options.forEach(({ option }, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-btn';
+      let fx = '';
+      fx = WheelLife.preview(life.state, option);
+      const strong = document.createElement('strong');
+      strong.textContent = option.label;
+      const small = document.createElement('small');
+      small.textContent =
+        [...new Set([option.desc, fx].filter(Boolean).flatMap((text) => text.split(' · ')))].join(
+          ' · ',
+        ) || '点击选择';
+      btn.appendChild(strong);
+      btn.appendChild(small);
+      btn.onclick = () => choose(idx);
+      list.appendChild(btn);
+    });
   if (entry.slot.id === 'explore' && revision(life) >= 40) drawMap(list, entry, life.state);
   if (entry.slot.scene?.type === 'desert') drawDesertScene(list, entry, life.state);
-  if (entry.slot.scene?.type === 'combat') drawCombatScene(list, entry, life.state);
   UX.openModal('choiceModal');
   if (entry.slot.scene?.type === 'combat') list.querySelector('.combat-board').focus();
 }
 
 function spinToChosen(fast = false) {
   if (entry.slot.scene?.type === 'combat') {
+    const transition = {
+      before: structuredClone(life.state.desert.battle),
+      action: entry.options[entry.index].option.f.combatAction,
+    };
     const chosen = entry.index,
       label = entry.options[chosen].option.label;
     const before = UX.snapshot(life.state),
@@ -493,7 +503,7 @@ function spinToChosen(fast = false) {
     after36(before);
     mode = 'settled';
     showDeck();
-    openChoiceModal();
+    openChoiceModal(transition);
     return;
   }
   mode = 'spinning';

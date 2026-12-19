@@ -459,6 +459,39 @@ body {
   border-radius: 12px;
   background: #302823;
 }
+.combat-gauges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  color: #f0dab9;
+  font-size: 12px;
+}
+.combat-gauges label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.combat-gauges meter {
+  width: 100%;
+  height: 12px;
+  accent-color: #8fc8ac;
+}
+.combat-warning {
+  animation: combat-warning-pulse 900ms ease-in-out infinite alternate;
+}
+@keyframes combat-warning-pulse {
+  from {
+    fill: #ed733944;
+  }
+  to {
+    fill: #ff9b4abb;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat-warning {
+    animation: none;
+  }
+}
 .combat-board {
   aspect-ratio: 3/2;
   border-radius: 8px;
