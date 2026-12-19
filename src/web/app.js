@@ -466,7 +466,8 @@ function openChoiceModal(combatTransition = null) {
   const choose = (idx) => {
     UX.closeModal('choiceModal');
     life.choose(idx);
-    spinToChosen(true);
+    if (entry.slot.id === 'plan') commitChosenDirectly();
+    else spinToChosen(true);
   };
   if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
   else
@@ -499,6 +500,23 @@ function openChoiceModal(combatTransition = null) {
   if (entry.slot.scene?.type === 'desert') drawDesertScene(list, entry, life.state);
   UX.openModal('choiceModal');
   if (entry.slot.scene?.type === 'combat') list.querySelector('.combat-board').focus();
+}
+
+function commitChosenDirectly() {
+  const chosen = entry.index;
+  const before = UX.snapshot(life.state);
+  const previous = entry;
+  const label = entry.options[chosen].option.label;
+  life.commit();
+  mode = life.state.ended ? 'finished' : 'settled';
+  winner = chosen;
+  drawFace(baseCanvas, parts, winner);
+  face.classList.add('settled-glow');
+  showAnswer(label);
+  paint(life.state, previous.effect, label);
+  face.setAttribute('aria-disabled', 'false');
+  UX.result(before, life.state, previous, label);
+  after36(before);
 }
 
 function spinToChosen(fast = false) {

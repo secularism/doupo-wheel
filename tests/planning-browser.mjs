@@ -29,6 +29,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/planning-phone.png' });
   await travel.click();
+  assert.match(await page.locator('#answer').textContent(), /山河游历/);
   await page.waitForSelector('#dial[aria-disabled=false]');
   const saved = await page.evaluate((key) => localStorage.getItem(key), CURRENT_SAVE_KEY);
   const after = decode(saved);
