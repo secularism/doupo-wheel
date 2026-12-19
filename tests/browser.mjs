@@ -133,9 +133,11 @@ try {
   await page.click('#dial');
   await page.waitForSelector('#dial[aria-disabled=false]');
   await page.reload();
+  await page.click('#dial');
   await page.locator('.valley').waitFor();
   await page.getByText('帮忙捞起药箱').click();
   await page.reload();
+  await page.click('#dial');
   await page.locator('.valley').waitFor();
   assert.equal(await page.locator('.sideQuest').count(), 2);
   await page.locator('.landmark').first().click();
