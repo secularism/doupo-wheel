@@ -677,6 +677,19 @@ function section36(title, text) {
   el36('h4', title);
   el36('section', text);
 }
+function goalProgress(title, value, max, detail) {
+  const section = el36('section', '');
+  section.className = 'goal-progress';
+  const heading = el36('div', title, section);
+  heading.className = 'goal-progress-head';
+  const meter = document.createElement('meter');
+  meter.min = 0;
+  meter.max = Math.max(1, max);
+  meter.value = Math.max(0, Math.min(max, value));
+  meter.setAttribute('aria-label', title);
+  section.append(meter);
+  el36('small', `${Math.max(0, value)} / ${max} · ${detail}`, section);
+}
 function buttons36(items) {
   const row = el36('div', '');
   row.className = 'row36';
@@ -958,6 +971,29 @@ $('goals').onclick = () => {
   const s = life.state,
     v = W36.vocations[s.vocation];
   open36('机缘与志业');
+  if (revision(life) >= 43 && !s.ended) {
+    el36('h4', '当前目标');
+    if (s.desert && ['survey', 'decision', 'aftermath'].includes(s.desert.stage)) {
+      const clues = Math.min(2, s.desert.clues || 0);
+      goalProgress(
+        '塔戈尔沙漠 · 查明火穴',
+        s.desert.stage === 'decision' || s.desert.stage === 'aftermath' ? 2 : clues,
+        2,
+        s.desert.stage === 'decision' ? '火穴已开启，等待立场抉择' : '调查线索后才能进入异火争夺',
+      );
+    }
+    if (s.vocation && s.chapter36 < 4)
+      goalProgress('终身志业 · 历练章节', s.chapter36, 4, `声望 ${s.renown36 || 0} / 3`);
+    if (s.rank >= 0 && !s.emperor && !s.upper) {
+      const required = Math.max(1, W36.need(s));
+      goalProgress(
+        '修为 · 下一境界',
+        Math.min(required, s.exp),
+        required,
+        `当前 ${W36.realm(s) || '未入流'}`,
+      );
+    }
+  }
   if (revision(life) >= 43)
     section36(
       '寿元与结束条件',

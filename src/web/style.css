@@ -687,6 +687,24 @@ header small {
   color: #cad7e5;
   line-height: 1.85;
 }
+.goal-progress {
+  padding: 10px 12px !important;
+}
+.goal-progress-head {
+  color: #f2d69b;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.goal-progress meter {
+  width: 100%;
+  height: 12px;
+  accent-color: #d5a85d;
+  display: block;
+  margin-bottom: 5px;
+}
+.goal-progress small {
+  color: var(--text-muted);
+}
 #panelBody .row36 {
   display: flex;
   gap: 7px;

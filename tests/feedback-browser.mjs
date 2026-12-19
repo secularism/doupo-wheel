@@ -44,6 +44,11 @@ try {
   await page.click('#dial');
   await page.getByRole('button', { name: /帮助萧炎护持取火/ }).waitFor();
   await page.screenshot({ path: 'test-results/desert-phone.png' });
+  await page.getByRole('button', { name: '暂缓' }).click();
+  await page.getByRole('button', { name: '机缘' }).click();
+  assert.ok((await page.locator('.goal-progress meter').count()) >= 1);
+  await page.screenshot({ path: 'test-results/goals-phone.png' });
+  await page.getByRole('button', { name: '关闭' }).click();
   const end = oldSchool();
   const book = JSON.parse(desert).book;
   await load(encode(end, book, []));
