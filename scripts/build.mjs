@@ -1,3 +1,4 @@
+import { samples } from '../src/data/samples.js';
 import { mini } from './mini.mjs';
 import { mobile } from './mobile.mjs';
 import { build } from 'esbuild';
@@ -7,25 +8,7 @@ import { fileURLToPath } from 'node:url';
 export async function render() {
   const read = (p) => readFile(p, 'utf8');
   const demos = Object.fromEntries(
-    await Promise.all(
-      [
-        'summons',
-        'assembly',
-        'vote',
-        'homecoming',
-        'explore',
-        'craft',
-        'council',
-        'plan',
-        'letters',
-        'den',
-        'letterBrew',
-        'desertDecision',
-        'desertSurvey',
-        'desertCombat',
-        'expeditionChoice',
-      ].map(async (id) => [id, await read(`dist/demos/${id}.json`)]),
-    ),
+    await Promise.all(Object.keys(samples).map(async (id) => [id, await read(`dist/demos/${id}.json`)])),
   );
   const [template, css, script] = await Promise.all([
     read('src/web/index.html'),

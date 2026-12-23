@@ -4,6 +4,8 @@
 
 一款以修炼、际遇和轮回为主线的人生模拟游戏。你可以在沙漠里用最后一份水换一条线索，也可以把仅有的一颗丹药留给悬崖下的陌生人。几十年后重返祖巢，当初救下的幼兽或许已带着自己的孩子守在洞口。
 
+[双人协作](CONTRIBUTING.md) · [架构与自检](docs/architecture.md) · [更新日志](CHANGELOG.md) · [素材台账](assets/README.md) · [Agent 约定](AGENTS.md)
+
 **第一次玩**，从顶部「试玩」选择「沙海行旅」看地图，选「峡口守卫」直接开战，选「白耳归山」体验魔兽人生。试玩使用独立进度，选「退出试玩 → 返回原进度」即可回到正式存档。[从源码启动](#从源码启动) · [存档与平台](#存档与平台)
 
 | 沙海行旅 · 选路调查 | 峡口守卫 · 逐拍战斗 | 白耳归山 · 救下幼兽 |
@@ -65,7 +67,7 @@
 
 ## 从源码启动
 
-需要 Node.js 22 或更高版本和 npm。在仓库根目录运行以下命令。
+建议使用 Node.js 24 和 npm。直接运行 TypeScript 源码需要支持类型擦除的 Node 版本，最低 22.18.0。在仓库根目录运行以下命令。
 
 ~~~sh
 npm ci
@@ -94,7 +96,7 @@ npm run build
 | [src/web](src/web) · [src/mobile](src/mobile) · [src/mini](src/mini) | 网页场景、PWA 和小程序 |
 | [scripts](scripts) · [tests](tests) | 试玩生成、多端构建、种子模拟和回归测试 |
 
-逻辑测试可运行 `npm test`。浏览器测试需先构建，并在本机安装 Microsoft Edge。按改动范围选择专项命令。
+提交审查前运行 `npm run check`，依次检查类型、测试与构建。构建后可用 `npm run test:scenes` 运行下列八组浏览器检查。逻辑测试可运行 `npm test`。浏览器测试需先构建，并在本机安装 Microsoft Edge。按改动范围选择专项命令。
 
 ~~~sh
 npm run test:web
@@ -104,7 +106,7 @@ npm run test:feedback:web
 npm run test:desert:web
 npm run test:combat:web
 npm run test:letters:web
-node tests/den-browser.mjs
+npm run test:den:web
 ~~~
 
 更多资料见[剧情与交互方向](docs/story-and-interaction.md)、[沙海行旅](docs/releases/alpha3-desert.md)、[峡口守卫](docs/releases/alpha4-combat.md)和[内容扩展](docs/extension.md)。规划文档记录设计方向，尚未实现全地图自由移动或完整 3D 角色战斗。

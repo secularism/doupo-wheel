@@ -1,0 +1,41 @@
+# 架构与协作审查
+
+基线为 bc8b10b。以下记录区分基线、当前分支的改动和后续任务。检查范围为 Git 历史、GitHub main 与 PR 状态、源码导入关系、关键入口、构建与现有测试。未做逐行全库审计，也没有测行覆盖率。
+
+## 调用路径与边界
+
+网页 app.js 目前直接操作 Life。小程序经 Session.view 和 advance 获取可序列化的视图并提交轮次。Life 按种子和选择记录回放，run.js 负责故事顺序，effects.js 结算选项，platform/save.js 选择规则版本，vault.js 管理网页档位。网页和小程序尚未完全统一客户端接口。
+
+| 层 | 负责什么 | 允许依赖 |
+| --- | --- | --- |
+| src/data | 事件表、文案、数值、试玩入口 | 同层数据 |
+| src/engine | 时间、数值、世界状态、结算、单局接口 | 数据和引擎。run、life、effects、index 暂可导入剧情，session 可选历史引擎 |
+| src/story | 条件、选项、分支和事件编排 | 数据、引擎与其他剧情，不操作 DOM 或存储 |
+| src/platform | 存档、恢复、历史版本选择 | 引擎和只读兼容版本 |
+| src/web、src/mini、src/mobile | 输入、渲染、端能力、离线缓存 | 通过业务接口取值，概率与奖励由规则层决定 |
+| src/compat | 已发布规则快照 | 冻结，不跟随常规重构 |
+
+[分层测试](../tests/architecture.test.js) 用 TypeScript 语法树检查 data、engine、story 中的静态 import、再导出与字符串字面量动态导入。它不检查所有运行时调用，也不禁止所有剧情层内部循环。
+
+## 语言决策
+
+- 新业务模块优先采用严格 TypeScript，ESM，文件 kebab-case，类型 PascalCase，函数和变量 camelCase，常量 UPPER_SNAKE_CASE。使用清楚的英文标识符和中文玩家文案。沿用现有稳定存档字段及事件 ID。
+- Node 直接运行源码与测试，使用能擦除的类型语法、显式 .ts 扩展名和 import type。避免 enum、参数属性和运行时命名空间。浏览器、小程序仍由 esbuild 打包，tsc 只检查类型。
+- 旧 JS 按模块加入 JSDoc 和 checkJs，迁移前后用相同种子对比。当前 strict 包含 src 下的 TS 文件以及 calendar.js、samples.js。自动暂停策略已迁移，旧 JS 调用点没有全部类型检查。下一步按事件选项、结算效果、Session 视图和存档格式的顺序增加契约。外部存档仍须运行时验证。
+- 编辑器与格式化遵循 .prettierrc，修改文件可用 npx prettier --write 文件路径。不要顺便重排旧版兼容文件。业务规则只维护一份，Android 的容器和小程序平台接口各自适配。
+
+## 自检与优先级
+
+| 级别 | 基线证据 | 当前处置与验收标准 |
+| --- | --- | --- |
+| P1 | GitHub 查询 main 未保护，历史 PR 为 0。30 次提交里 7 次使用完全相同的营地标题 | 添加 PR 模板和检查。仍需管理员启用保护，并由另一人实际批准首次 PR |
+| P1 | 规则号及历史引擎选择分散在 life.js、session.js、platform/save.js。两人同时改事件顺序容易破坏回放 | 规则变动串行合并；后续统一版本注册表。旧夹具需从网页和 Session 支持的对应入口复原 |
+| P2 | 基线 app.js 共 1643 行，试玩列表分散在 app、build、demos | 入口已归一至 data/samples.js。后续按存档面板、试玩和场景调度拆分，保留键盘和刷新测试 |
+| P2 | 按本地 import 图，data、engine、story 共 22 个模块存在回到自身的路径 | 将 world36 查询移到 engine/world-event.js 后为 18 个，剩余在 story 内。优先抽取 battle 与 war 等模块的共享查询，避免跨模块顶层初始化 |
+| P2 | 已有 15 个 Node 测试文件、场景脚本与历史夹具，但没有 CI 或类型检查 | 新增分层和试玩测试、严格检查试点、Windows 工作流。远端执行结果需看首次 PR。Edge 视口不能代替手机真机 |
+| P2 | 构建试玩与测试共用 tests/school.js，小程序引用 web/wheel.js | 后续将种子工厂和纯绘图拆到共享目录，分别验证无测试目录构建和小程序模拟 |
+| P2 | 素材已有模型与场景文件，未见统一权利清单或仓库许可证 | 增加台账。发布前核实来源、改编授权与署名，不擅自声明开源 |
+
+## 变更规则
+
+加剧情时先写一条可复现路径和失败路径。新增试玩在 data/samples.js 登记，再让 scripts/demos.mjs 生成实际可回放的存档。动规则前用旧代码保留夹具和快照，比较事件顺序、随机数消耗、选项索引和最终状态。只有必要时升级规则版本。规则升级同步网页和 Session，构建后用旧存档继续、新局重开和断点刷新验收。

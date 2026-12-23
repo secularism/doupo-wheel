@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autoDefaults, pauseReason, validateAutoSettings } from '../src/web/auto-policy.js';
+import { autoDefaults, pauseReason, validateAutoSettings } from '../src/web/auto-policy.ts';
 
 const event = (id, effects = [{}], choose = false) => ({
   slot: { id, choose },

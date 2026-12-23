@@ -1,4 +1,4 @@
-import { world36 } from './../story/choices.js';
+import { world36 } from './world-event.js';
 import { History } from './../data/history.js';
 import { Encounters } from './../data/encounters.js';
 import { Journeys } from './../data/journeys.js';

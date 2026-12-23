@@ -1,3 +1,4 @@
+import { samples } from '../src/data/samples.js';
 import { Life } from '../src/engine/life.js';
 import { encode, decode } from '../src/platform/save.js';
 import { oldSchool } from '../tests/school.js';
@@ -7,22 +8,9 @@ import assert from 'node:assert/strict';
 await mkdir('dist/demos', { recursive: true });
 const old = oldSchool(),
   ancestry = lineageOf(old.state);
-const wanted = new Set([
-  'summons',
-  'assembly',
-  'vote',
-  'homecoming',
-  'explore',
-  'council',
-  'craft',
-  'plan',
-  'letters',
-  'letterBrew',
-  'desertDecision',
-  'desertSurvey',
-  'desertCombat',
-  'expeditionChoice',
-]);
+const wanted = new Set(Object.keys(samples));
+// 白耳归山使用独立种子，不参加通用场景搜索。
+wanted.delete('den');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')

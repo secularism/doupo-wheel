@@ -1,6 +1,7 @@
 export const DAYS_PER_YEAR = 360;
 export const DAYS_PER_MONTH = 30;
 
+/** @param {{day?: number}} state @param {{dt?: number, days?: number}} effect */
 export function advanceCalendar(state, effect) {
   const years = effect.dt || 0;
   const days = effect.days || 0;
@@ -10,6 +11,7 @@ export function advanceCalendar(state, effect) {
   return { years: years + Math.floor(offset / DAYS_PER_YEAR), day: offset % DAYS_PER_YEAR };
 }
 
+/** @param {{year?: number | null, day?: number}} state */
 export function dateLabel(state) {
   if (state.year == null) return '尚未降生';
   const day = state.day || 0;

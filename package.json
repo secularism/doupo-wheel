@@ -14,14 +14,19 @@
     "format": "prettier --write src scripts tests",
     "test:feedback:web": "node tests/feedback-browser.mjs",
     "test:desert:web": "node tests/desert-browser.mjs",
-    "test:combat:web": "node tests/combat-replay.mjs && node tests/combat-browser.mjs"
+    "test:combat:web": "node tests/combat-replay.mjs && node tests/combat-browser.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:den:web": "node tests/den-browser.mjs",
+    "check": "npm run typecheck && npm test && npm run build",
+    "test:scenes": "npm run test:web && npm run test:vault:web && npm run test:planning:web && npm run test:feedback:web && npm run test:desert:web && npm run test:combat:web && npm run test:letters:web && npm run test:den:web"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "typescript": "5.9.3"
   }
 }

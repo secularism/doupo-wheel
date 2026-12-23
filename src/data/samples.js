@@ -1,0 +1,17 @@
+export const samples = Object.freeze({
+  summons: '雪夜叩门',
+  assembly: '山门大会',
+  vote: '门人表决',
+  homecoming: '一纸家书',
+  explore: '山河游历',
+  craft: '开炉炼丹',
+  council: '天府急令',
+  plan: '安排人生',
+  den: '白耳归山',
+  letters: '万里驿书',
+  letterBrew: '驿站试丹',
+  desertDecision: '沙海抉择',
+  desertSurvey: '沙海行旅',
+  desertCombat: '峡口守卫',
+  expeditionChoice: '险地探宝',
+});

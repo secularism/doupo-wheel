@@ -1,6 +1,6 @@
 import { consequence, apply } from './effects.js';
 import { random, need, realm, rate, spirit, titleAt, B, redline, yearsLeft } from './stats.js';
-import { world36 } from './../story/choices.js';
+import { world36 } from './world-event.js';
 import { yanStatus } from './hero.js';
 import { vocations } from './../data/vocations.js';
 import { marks, lines36, fireInfo, materials } from './../story/alchemy.js';
