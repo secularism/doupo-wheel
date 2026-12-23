@@ -15,6 +15,13 @@ try {
   await page.reload();
   await page.click('#dial');
   await page.locator('.combat-board').waitFor();
+  const canvas = page.locator('.combat-board.pixi-ready canvas');
+  await canvas.waitFor({ timeout: 5000 });
+  assert.equal(await canvas.evaluate((el) => el.width), 720);
+  await page.click('#closeChoice');
+  assert.equal(await canvas.count(), 0);
+  await page.click('#dial');
+  await canvas.waitFor({ timeout: 5000 });
   assert.equal(await page.locator('.combat-gauges meter').count(), 2);
   await page.screenshot({ path: 'test-results/combat-phone.png' });
   const saved = async () =>
@@ -68,6 +75,7 @@ try {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [CURRENT_SAVE_KEY, demo]);
   await page.reload();
   await page.click('#dial');
+  await canvas.waitFor({ timeout: 5000 });
   await page.screenshot({ path: 'test-results/combat-desktop.png' });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const board = page.locator('.combat-board');
@@ -87,6 +95,16 @@ try {
   assert.equal(await page.locator('.combat-warning').count(), 0);
   assert.equal(await board.locator('text').count(), 1);
   await board.locator('text').waitFor({ state: 'detached' });
+  await page.click('#closeChoice');
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.click('#dial');
+  await board.locator('.combat-hero-body').waitFor();
+  assert.equal(await canvas.count(), 0);
+  const before = (await saved()).state.desert.battle.tick;
+  await board.press(' ');
+  assert.equal((await saved()).state.desert.battle.tick, before + 1);
   assert.deepEqual(errors, []);
   console.log(
     'Combat Edge OK: phone/desktop, keyboard, direct scene update, mid-battle reload, tactical victory and reward',

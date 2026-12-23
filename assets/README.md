@@ -17,3 +17,4 @@
 4. 构建后检查离线加载、手机裁切、桌面清晰度和单文件体积变化。替换资源时核对旧引用，附前后截图。
 
 - docs/screenshots/dashboard-phone.png 为 Edge 手机视口主界面截图。
+- docs/screenshots/pixi-combat-phone.png 为 Edge 390 × 844 视口下试玩「峡口守卫」首拍。地形和单位使用项目内的程序绘图。

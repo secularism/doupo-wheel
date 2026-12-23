@@ -69,7 +69,7 @@
 
 从顶部「试玩」进入「山河游历」，点地名寻路，再点一次确认，或用方向键与回车。地图上方显示当前身份、境界与资源。[手机预览](docs/screenshots/react-map-phone.png) · [桌面预览](docs/screenshots/react-map-desktop.png)
 
-本阶段将通用选择列表和游历面板迁至 React 19 + TypeScript，PixiJS 8 负责山河图。主界面、沙漠和战斗等仍保留原有实现。依赖随构建内嵌，游玩时无需联网。
+[主界面](docs/screenshots/dashboard-phone.png)的人物状态、剧情、行动摘要与通用选择和游历面板使用 React 19 + TypeScript。PixiJS 8 绘制山河图和[峡口战场](docs/screenshots/pixi-combat-phone.png)。试玩「峡口守卫」可直接操作，使用方向键移动，空格调息，敌人蓄力时按 L 闪避。依赖随构建内嵌，游玩时无需联网。
 
 ## 从源码启动
 

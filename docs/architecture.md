@@ -13,9 +13,13 @@
 
 ## 网页迁移范围
 
-app.js 将现有选项和状态转换为展示数据，choices.tsx 使用 React 管理普通选项、路途、位置与人物摘要，确认时继续调用原 choose 回调。关闭或切换回合时卸载组件，清除计时器，销毁 PixiJS 场景。valley.ts 通过 CanvasRenderer 按需绘制地图，初始化不可用时使用 terrain.ts 的 SVG。寻路规则仍由 engine/routes.js 提供。浏览器测试见 tests/planning-browser.mjs。
+app.js 将现有选项和状态转换为展示数据，choices.tsx 使用 React 管理普通选项、路途、位置与人物摘要，确认时继续调用原 choose 回调。关闭或切换回合时卸载组件，清除计时器，销毁 PixiJS 场景。valley.ts 通过 CanvasRenderer 按需绘制地图，初始化不可用时使用 terrain.ts 的 SVG。寻路规则仍由 engine/routes.ts 提供。浏览器测试见 tests/planning-browser.mjs。
 
-战斗、沙漠、药鼎、存档面板和主页面仍有独立的原生界面代码。此次不迁移小程序，也未切换 Android 容器。
+- dashboard.tsx 接收展示数据，渲染身份、进度、标签、章节、反馈和行动提示。app.js 保留当前回合、快捷键和存档操作。React 不持有游戏规则状态。
+- engine/calendar.ts 管理纪年，engine/skirmish.ts 定义战斗快照与操作。web/battlefield.ts 读取投影和前后快照，用 PixiJS 画地形、单位与移动。combat-scene.js 仍管理按钮和 SVG 预警、受击反馈。首帧成功前显示 SVG 后备图。关闭弹窗或切换回合时清理动画帧及渲染器。用 npm run test:combat:web 验证中途恢复、降级与领奖。
+- data/exploration.ts 存放游历地标和奇遇选项。修改坐标与奖励后运行 node --test tests/routes.test.js。story/explore.js 负责触发、过滤与结算。选项顺序影响旧存档回放。
+
+沙漠调查、药鼎、存档面板和主页面工具栏仍有独立的原生界面代码。此次不迁移小程序，也未切换 Android 容器。
 
 ## 调用路径与边界
 
@@ -36,7 +40,7 @@ app.js 将现有选项和状态转换为展示数据，choices.tsx 使用 React 
 
 - 新业务模块优先采用严格 TypeScript，ESM，文件 kebab-case，类型 PascalCase，函数和变量 camelCase，常量 UPPER_SNAKE_CASE。使用清楚的英文标识符和中文玩家文案。沿用现有稳定存档字段及事件 ID。
 - Node 直接运行源码与测试，使用能擦除的类型语法、显式 .ts 扩展名和 import type。避免 enum、参数属性和运行时命名空间。浏览器、小程序仍由 esbuild 打包，tsc 只检查类型。
-- 旧 JS 按模块加入 JSDoc 和 checkJs，迁移前后用相同种子对比。当前 strict 包含 src 下的 TS 文件以及 calendar.js、samples.js。自动暂停策略已迁移，旧 JS 调用点没有全部类型检查。下一步按事件选项、结算效果、Session 视图和存档格式的顺序增加契约。外部存档仍须运行时验证。
+- 旧 JS 按模块加入 JSDoc 和 checkJs，迁移前后用相同种子对比。当前 strict 包含 src 下的 TS、TSX 文件以及 samples.js。自动暂停策略已迁移，旧 JS 调用点没有全部类型检查。下一步按事件选项、结算效果、Session 视图和存档格式的顺序增加契约。外部存档仍须运行时验证。
 - 编辑器与格式化遵循 .prettierrc，修改文件可用 npx prettier --write 文件路径。不要顺便重排旧版兼容文件。业务规则只维护一份，Android 的容器和小程序平台接口各自适配。
 
 ## 自检与优先级

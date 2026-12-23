@@ -1,3 +1,4 @@
+import { mountBattlefield } from './battlefield.ts';
 import { arenaFrame, screenPoint, tileSize } from '../render/arena.ts';
 import { animateCombat } from './combat-motion.js';
 export function drawCombatScene(list, entry, actor, transition, choose) {
@@ -10,13 +11,14 @@ export function drawCombatScene(list, entry, actor, transition, choose) {
   board.tabIndex = 0;
   board.setAttribute('aria-label', '赤砂峡谷战场，方向键或WASD移动，J攻击，K冲击，L闪避，空格调息');
   const svg = [
-    '<svg viewBox="0 0 360 240" aria-hidden="true"><defs><linearGradient id="arenaSand" x2=".8" y2="1"><stop stop-color="#8d6445"/><stop offset="1" stop-color="#39272b"/></linearGradient></defs><rect width="360" height="240" fill="url(#arenaSand)"/>',
+    '<svg viewBox="0 0 360 240" aria-hidden="true"><defs><linearGradient id="arenaSand" x2=".8" y2="1"><stop stop-color="#8d6445"/><stop offset="1" stop-color="#39272b"/></linearGradient></defs><rect class="combat-base" width="360" height="240" fill="url(#arenaSand)"/>',
   ];
   for (const { x, y, danger } of frame.cells) {
     svg.push(
-      `<rect class="${danger ? 'combat-warning' : ''}" x="${x * tileSize + 1}" y="${y * tileSize + 1}" width="38" height="38" rx="3" fill="${danger ? '#ed733977' : '#e6bb8711'}" stroke="${danger ? '#ffb88d' : '#d3ad6b22'}"/>`,
+      `<rect class="${danger ? 'combat-warning' : 'combat-base'}" x="${x * tileSize + 1}" y="${y * tileSize + 1}" width="38" height="38" rx="3" fill="${danger ? '#ed733977' : '#e6bb8711'}" stroke="${danger ? '#ffb88d' : '#d3ad6b22'}"/>`,
     );
   }
+  svg.push('<g class="combat-base">');
   for (const { x, y } of frame.rocks)
     svg.push(
       `<path d="M${x * tileSize + 3} ${y * tileSize + 34}l7-22 13-8 13 20-3 10z" fill="#493f3c" stroke="#a58d75"/><path d="M${x * tileSize + 10} ${y * tileSize + 12}l13-8 2 18z" fill="#877363"/>`,
@@ -28,7 +30,7 @@ export function drawCombatScene(list, entry, actor, transition, choose) {
     `<g transform="translate(${hx} ${hy})"><g class="combat-hero-motion"><g class="combat-hero-body"><ellipse cy="13" rx="13" ry="5" fill="#0005"/><path d="M-7 12l2-16h10l8 16z" fill="#78b9bd"/><circle cy="-9" r="6" fill="#edd8af"/><path d="M-7-10q7-15 14 0" fill="#27272c"/><path d="M8 5l13-15" stroke="#f9e0a0" stroke-width="3"/></g></g></g>`,
   );
   svg.push(
-    `<g transform="translate(${ex} ${ey})"><g class="combat-enemy-motion"><g class="combat-enemy-body"><ellipse cy="12" rx="16" ry="5" fill="#0005"/><ellipse rx="9" ry="12" fill="#c46b41" stroke="#e9ac69"/><path d="M-7-6l-9-6-3 8M7-6l9-6 3 8M-9 2l-10 5M9 2l10 5M-7 8l-9 10M7 8l9 10M0 10q19 16 16-3q-2-9-7-4" fill="none" stroke="#c98d5d" stroke-width="3"/></g></g></g></svg>`,
+    `<g transform="translate(${ex} ${ey})"><g class="combat-enemy-motion"><g class="combat-enemy-body"><ellipse cy="12" rx="16" ry="5" fill="#0005"/><ellipse rx="9" ry="12" fill="#c46b41" stroke="#e9ac69"/><path d="M-7-6l-9-6-3 8M7-6l9-6 3 8M-9 2l-10 5M9 2l10 5M-7 8l-9 10M7 8l9 10M0 10q19 16 16-3q-2-9-7-4" fill="none" stroke="#c98d5d" stroke-width="3"/></g></g></g></g></svg>`,
   );
   board.innerHTML = svg.join('');
   const gauges = document.createElement('div');
@@ -109,4 +111,5 @@ export function drawCombatScene(list, entry, actor, transition, choose) {
   section.append(gauges, summary, board, controls, reason, note);
   list.prepend(section);
   if (transition) animateCombat(board, transition.before, b, transition.action);
+  return mountBattlefield(board, frame, b, transition);
 }

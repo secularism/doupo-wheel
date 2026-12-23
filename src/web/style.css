@@ -509,12 +509,24 @@ body {
   }
 }
 .combat-board {
+  position: relative;
   aspect-ratio: 3/2;
   border-radius: 8px;
   overflow: hidden;
   outline-offset: 3px;
 }
+.combat-board canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.combat-board.pixi-ready .combat-base {
+  display: none;
+}
 .combat-board svg {
+  position: relative;
   width: 100%;
   height: 100%;
   display: block;

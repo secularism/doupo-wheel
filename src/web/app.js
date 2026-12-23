@@ -337,7 +337,7 @@ const UX = (() => {
   function closeModal(id) {
     if (!$(id).hidden) {
       $(id).hidden = true;
-      if (id === 'choiceModal') clearChoices();
+      if (id === 'choiceModal') clearScene();
       face.focus();
     }
   }
@@ -453,12 +453,18 @@ const UX = (() => {
   };
 })();
 
+let disposeCombat;
+function clearScene() {
+  disposeCombat?.();
+  disposeCombat = undefined;
+  clearChoices();
+}
 function openChoiceModal(combatTransition = null) {
   stopAuto();
   const list = byId('choiceList');
   byId('choiceTitle').textContent = entry.slot.title;
   byId('choiceWhy').textContent = entry.slot.why || '做出你的命运抉择：';
-  clearChoices();
+  clearScene();
   list.innerHTML = '';
   if (entry.slot.id === 'camp' && life.state.pill && life.state.herbs) showVessel(list, life.state);
   const combat = entry.slot.scene?.type === 'combat';
@@ -486,7 +492,7 @@ function openChoiceModal(combatTransition = null) {
     UX.openModal('choiceModal');
     return;
   }
-  if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
+  if (combat) disposeCombat = drawCombatScene(list, entry, life.state, combatTransition, choose);
   else {
     const actor = life.state;
     const rows = entry.options.map(({ option }) => ({
