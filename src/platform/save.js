@@ -6,6 +6,7 @@ import { WheelLife as v40 } from '../compat/v40.js';
 import { WheelLife as v41 } from '../compat/v41.js';
 import { WheelLife as v42 } from '../compat/v42.js';
 import { WheelLife as v43 } from '../compat/v43.js';
+import { WheelLife as v45 } from '../compat/v45.js';
 import { WheelLife as v44 } from '../compat/v44.js';
 import legacy from '../compat/v36.js';
 import { WheelLife as current } from '../engine/index.js';
@@ -14,17 +15,19 @@ export const store = {
   setItem: (key, value) => globalThis.localStorage.setItem(key, value),
 };
 export const ruleLabel = (rev) =>
-  rev === 45
-    ? '4.1开发版 · 峡口守卫'
-    : rev === 44
-      ? '4.1开发版 · 沙海行旅'
-      : rev === 43
-        ? '4.1开发版 · 沙海抉择'
-        : rev === 42
-          ? '4.1开发版 · 行程与寻访'
-          : rev === 41
-            ? '4.1开发版 · 人生安排'
-            : String(rev / 10);
+  rev === 46
+    ? '4.1开发版 · 万里驿书'
+    : rev === 45
+      ? '4.1开发版 · 峡口守卫'
+      : rev === 44
+        ? '4.1开发版 · 沙海行旅'
+        : rev === 43
+          ? '4.1开发版 · 沙海抉择'
+          : rev === 42
+            ? '4.1开发版 · 行程与寻访'
+            : rev === 41
+              ? '4.1开发版 · 人生安排'
+              : String(rev / 10);
 export function revision(run) {
   return run instanceof legacy.Life
     ? 36
@@ -44,7 +47,9 @@ export function revision(run) {
                   ? 43
                   : run instanceof v44.Life
                     ? 44
-                    : 45;
+                    : run instanceof v45.Life
+                      ? 45
+                      : 46;
 }
 export function encode(life, book, seen) {
   return JSON.stringify({ rev: revision(life), life: life.pack(), book, seen });
@@ -55,7 +60,7 @@ export function decode(text) {
     b = data.book;
   const list = (x) => Array.isArray(x) && x.every((v) => typeof v === 'string' && v.length <= 400);
   if (
-    ![36, 37, 38, 39, 40, 41, 42, 43, 44, 45].includes(data.rev) ||
+    ![36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].includes(data.rev) ||
     !b ||
     !list(data.seen) ||
     ![b.marks, b.badges, b.worlds].every(list) ||
@@ -87,6 +92,8 @@ export function decode(text) {
                     ? v43
                     : data.rev === 44
                       ? v44
-                      : current;
+                      : data.rev === 45
+                        ? v45
+                        : current;
   return { rules, run: rules.Life.restore(data.life), book: b, seen: data.seen };
 }

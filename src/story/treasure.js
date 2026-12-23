@@ -184,8 +184,10 @@ function* method(s, parent) {
     );
   }
 }
+export const soulLimit = (s) => (s.rank >= 11 ? 3 : s.rank >= 7 ? 2 : s.rank >= 3 ? 1 : 0);
+export const pillLimit = (s) => Math.min(s.rank + 2, [7, 8, 9, 9][s.soul]);
 function* soul(s, parent) {
-  const cap = s.rank >= 11 ? 3 : s.rank >= 7 ? 2 : s.rank >= 3 ? 1 : 0;
+  const cap = soulLimit(s);
   if (cap > s.soul) {
     yield q(
       'soul',
@@ -202,7 +204,7 @@ function* soul(s, parent) {
 }
 function* pill(s, parent) {
   if (!s.pill) return;
-  const cap = Math.min(s.rank + 2, [7, 8, 9, 9][s.soul]);
+  const cap = pillLimit(s);
   if (cap > s.pill) {
     const p = yield q(
       'exam',

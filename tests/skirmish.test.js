@@ -95,9 +95,9 @@ test('battle victory rewards settle once through normal effects, retreat has no 
     assert.equal(s.desert.clues, retreat ? 3 : 4);
   }
 });
-test('alpha3 saves retain original survey without inserted combat and new Life uses revision45', () => {
+test('alpha3 saves retain original survey without inserted combat and new Life uses revision46', () => {
   const saved = decode(readFileSync('tests/fixtures/v44.json', 'utf8'));
   assert.equal(saved.run.pack().rulesRevision, 44);
   assert.equal(saved.run.peek().slot.id, 'desertSurvey');
-  assert.equal(new Life(1).pack().rulesRevision, 45);
+  assert.equal(new Life(1).pack().rulesRevision, 46);
 });

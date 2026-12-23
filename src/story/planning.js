@@ -8,6 +8,7 @@ import { itinerary, visit, localPeople, routeOptions } from './itinerary.js';
 import { desertQuest } from './desert.js';
 import { expedition } from './expedition.js';
 
+import { letters, letterAction } from './letters.js';
 function recipients(s) {
   const known = new Set([
     ...Object.keys(s.world?.people || {}),
@@ -27,7 +28,7 @@ export function planningOptions(s) {
       1,
       '沿用修炼与机缘流程，五次修炼后再安排；途中仍可处理重大抉择',
     ),
-    o('本轮专心修炼', { next: 'train' }, 1, '直接进入本轮修为转盘，下轮可重新安排'),
+    o('本轮专心修炼', { next: 'train' }, 1, '直接进入本轮修炼，下轮可重新安排'),
     o('山河游历', { next: 'explore', days: 20 }, 1, '主动进入山河图，探幽后继续修炼'),
     s.herbs >= 1 &&
       s.pill >= 1 &&
@@ -65,6 +66,7 @@ export function planningOptions(s) {
     s.scars > 0 &&
       s.herbs >= 1 &&
       buff('草药调养', { herbs: -1, scars: -1 }, 1, { days: 10 }, '以灵草调理一层暗伤'),
+    letterAction(s),
   ].filter(Boolean);
 }
 
@@ -83,6 +85,7 @@ export function* planning(s, parent) {
   // Resolve that year's story before granting the activity's result.
   if (s.year !== beforeYear) yield* timeline(s, anchor);
   if (s.ended) return anchor;
+  if (action.f.next === 'letters') yield* letters(s, anchor);
   if (action.f.next === 'explore') yield* explore(s, anchor);
   if (action.f.next === 'brew') yield* brew(s, anchor);
   if (action.f.next === 'market') yield* bazaar(s, anchor);

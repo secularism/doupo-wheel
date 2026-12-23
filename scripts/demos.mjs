@@ -16,6 +16,8 @@ const wanted = new Set([
   'council',
   'craft',
   'plan',
+  'letters',
+  'letterBrew',
   'desertDecision',
   'desertSurvey',
   'desertCombat',
@@ -43,6 +45,38 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
       console.log(id, seed, l.count, p.slot.title);
       wanted.delete(id);
     }
+    if (
+      id === 'plan' &&
+      seed > 0 &&
+      l.state.herbs &&
+      l.state.pill &&
+      (wanted.has('letters') || wanted.has('letterBrew'))
+    ) {
+      const copy = Life.restore(l.pack());
+      for (const [target, check] of [
+        ['plan', (o) => o.f.next === 'letters'],
+        ['letters', (o) => o.f.pharmacy],
+        ['letterPharmacy', (o) => o.f.recipe],
+      ]) {
+        const event = copy.peek();
+        if (event?.slot.id !== target) break;
+        const index = event.options.findIndex((x) => check(x.option));
+        if (index < 0) break;
+        copy.choose(index);
+        copy.commit();
+        const name = copy.peek()?.slot.id;
+        if (['letters', 'letterBrew'].includes(name) && wanted.has(name)) {
+          const text = encode(
+            copy,
+            { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] },
+            [],
+          );
+          assert.deepEqual(decode(text).run.state, copy.state);
+          await writeFile('dist/demos/' + name + '.json', text);
+          wanted.delete(name);
+        }
+      }
+    }
     if (p.slot.choose)
       l.choose(
         !seed
@@ -57,7 +91,8 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 ? seed % 2
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
-                  : (seed * 13 + l.count) % p.options.length,
+                  : (seed * 13 + l.count) %
+                    p.options.filter((x) => x.option.f.next !== 'letters').length,
       );
     l.commit();
   }

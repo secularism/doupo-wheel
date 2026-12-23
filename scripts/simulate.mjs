@@ -47,6 +47,14 @@ console.log({
   events: Object.keys(hits).length,
   ...Object.fromEntries(
     [
+      'letters',
+      'letterChoice',
+      'letterReplySeal',
+      'letterFinal',
+      'postBridge',
+      'postFall',
+      'letterBrew',
+      'letterPharmacy',
       'roadEvent',
       'explore',
       'trailRoll',

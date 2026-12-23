@@ -21,6 +21,7 @@ import { setup } from './../story/birth.js';
 import { planning } from '../story/planning.js';
 import { desertAftermath } from '../story/desert.js';
 import { lifespan } from './longevity.js';
+import { deliver } from '../story/letters.js';
 function* run(s, random) {
   yield* prologue(s, random);
   yield* journey(s);
@@ -81,6 +82,7 @@ function* cultivate(s, anchor) {
       );
       return;
     }
+    yield* deliver(s, anchor);
     yield* desertAftermath(s, anchor);
     anchor = yield* planning(s, anchor);
     if (s.ended) return;

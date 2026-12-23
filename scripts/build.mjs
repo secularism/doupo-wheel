@@ -17,6 +17,8 @@ export async function render() {
         'craft',
         'council',
         'plan',
+        'letters',
+        'letterBrew',
         'desertDecision',
         'desertSurvey',
         'desertCombat',

@@ -1,3 +1,4 @@
+import { learnt } from '../engine/stats.js';
 import { qChoice, q, o, buff } from '../engine/options.js';
 import { desertSurvey } from './desert-survey.js';
 
@@ -76,10 +77,18 @@ export function* desertQuest(s, parent) {
     '同人分支。异火牵动蛇人族迁徙与萧炎成长，夺取本源会改变后续帝路积累。',
   );
   if (s.desert.stage === 'aftermath') return;
+  const shield = ['聚露凝砂法', '鸣沙震甲掌', '寒炉锻骨诀', '寸心藏焰法'].find((n) => learnt(s, n));
   const prep = yield qChoice(
     'desertPrepare',
     '入沙之前 · 准备护持',
     [
+      shield &&
+        o(
+          '以' + shield + '护住经脉',
+          { set: record(s, { prepared: 2 }) },
+          1,
+          '不耗物资，护持增加20个百分点',
+        ),
       s.herbs >= 2 &&
         o(
           '配制避火药液',

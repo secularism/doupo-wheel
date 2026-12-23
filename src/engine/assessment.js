@@ -32,10 +32,12 @@ const specializations = {
 };
 export function assessment(s, paid = false) {
   const [basis, score] = specializations[s.vocation];
-  const bonus = Math.min(32, Math.max(0, score(s)));
+  const letter = s.letters?.ends?.[s.vocation];
+  const insight = letter ? (letter.art === '传抄留世' ? 3 : 6) : 0;
+  const bonus = Math.min(32, Math.max(0, score(s) + insight));
   const chance = Math.min(
     95,
     Math.max(20, 60 + bonus + 4 * s.renown36 - 7 * s.chapter36 + (paid ? 14 : 0)),
   );
-  return { basis, bonus, chance };
+  return { basis: insight ? basis + ' · 驿书心得+' + insight + '（合计上限32）' : basis, bonus, chance };
 }

@@ -1,12 +1,13 @@
 {
   "name": "doupo-wheel",
   "private": true,
-  "version": "4.1.0-alpha.4",
+  "version": "4.1.0-alpha.5",
   "type": "module",
   "scripts": {
     "build": "node scripts/demos.mjs && node scripts/build.mjs",
     "dev": "node scripts/demos.mjs && node scripts/dev.mjs",
     "test": "node --test tests/*.test.js",
+    "test:letters:web": "node tests/letters-browser.mjs",
     "test:web": "node tests/browser.mjs",
     "test:vault:web": "node tests/vault-browser.mjs",
     "test:planning:web": "node tests/planning-browser.mjs",

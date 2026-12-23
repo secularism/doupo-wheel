@@ -1,3 +1,4 @@
+import { letterReport, medicineReport } from '../story/letters.js';
 import { houseReport } from '../story/school.js';
 import { lineageOf, inscription } from '../engine/heritage.js';
 import { showVessel } from './vessel.js';
@@ -231,7 +232,7 @@ function sceneAction(next) {
 
   const action = !next
     ? '查看人生卡'
-    : next.slot.id === 'craft'
+    : ['craft', 'letterBrew'].includes(next.slot.id)
       ? '查看药鼎'
       : next.slot.choose
         ? '进入抉择'
@@ -496,7 +497,7 @@ function openChoiceModal(combatTransition = null) {
     if (pending.slot.choose) life.choose(idx);
     resolveAction();
   };
-  if (entry.slot.id === 'craft' && !entry.slot.choose) {
+  if (['craft', 'letterBrew'].includes(entry.slot.id) && !entry.slot.choose) {
     const s = life.state;
     showVessel(list, s);
     el36('small', '拖动药鼎或按左右键旋转', list).className = 'craft-tip';
@@ -529,7 +530,7 @@ function openChoiceModal(combatTransition = null) {
         ) || '点击选择';
       btn.appendChild(strong);
       btn.appendChild(small);
-      const meta = entry.slot.id === 'bazaar' ? [] : actionMeta(option);
+      const meta = /^(bazaar|letter|postBridge)/.test(entry.slot.id) ? [] : actionMeta(option);
       if (meta.length) {
         const detail = document.createElement('span');
         detail.className = 'choice-meta';
@@ -569,8 +570,10 @@ function resolveAction() {
   const next = life.peek();
   sceneAction(next);
   if (!next) return;
-  const chain = combat || ['plan', 'camp', 'explore', 'roadEvent'].includes(previous.slot.id);
-  if (chain && (next.slot.choose || next.slot.id === 'craft')) {
+  const chain =
+    combat ||
+    ['plan', 'camp', 'explore', 'roadEvent', 'letters', 'letterPharmacy'].includes(previous.slot.id);
+  if (chain && (next.slot.choose || ['craft', 'letterBrew'].includes(next.slot.id))) {
     showDeck();
     showAnswer(option.label);
     openChoiceModal(transition);
@@ -583,7 +586,7 @@ function play() {
     return;
   }
   if (mode === 'settled') showDeck();
-  if (entry?.slot.choose || entry?.slot.id === 'craft') {
+  if (entry?.slot.choose || ['craft', 'letterBrew'].includes(entry?.slot.id)) {
     openChoiceModal();
     return;
   }
@@ -710,6 +713,12 @@ const actionStatNames = {
   ward: '免死',
   scars: '暗伤',
   armor: '防御',
+  sense: '感知',
+  pass: '破境',
+  rate: '修炼',
+  soul: '灵魂',
+  pill: '丹术',
+  power: '战力',
 };
 function actionMeta(option) {
   const f = option.f || {};
@@ -997,6 +1006,21 @@ $('goals').onclick = () => {
   const s = life.state,
     v = W36.vocations[s.vocation];
   open36('机缘与志业');
+  if (revision(life) >= 46) {
+    section36(
+      '万里驿书',
+      letterReport(s).join('\n') || '安排人生时选择万里驿书。志业一卷，山河六卷，结满三卷可赴终约。',
+    );
+    buttons36([
+      [
+        '查阅六方丹谱',
+        () => {
+          open36('驿站丹谱');
+          for (const line of medicineReport(s)) section36(...line.split('\n'));
+        },
+      ],
+    ]);
+  }
   if (revision(life) >= 43 && !s.ended) {
     el36('h4', '当前目标');
     if (s.desert && ['survey', 'decision', 'aftermath'].includes(s.desert.stage)) {
@@ -1266,6 +1290,8 @@ function exportText() {
 }
 function summary() {
   const box = open36('此生终章');
+  if (life.state.letters)
+    section36('驿路余音', letterReport(life.state).join('\n') || '药匣随身，信尚未启。');
   if (revision(life) >= 43) {
     section36('本次结束依据', endingReason(life.state));
     const evaluation = evaluateEnding(life.state);
@@ -1511,6 +1537,8 @@ const samples = {
   craft: '开炉炼丹',
   council: '天府急令',
   plan: '安排人生',
+  letters: '万里驿书',
+  letterBrew: '驿站试丹',
   desertDecision: '沙海抉择',
   desertSurvey: '沙海行旅',
   desertCombat: '峡口守卫',
@@ -1548,7 +1576,7 @@ function sampleMenu() {
       UX.seen.clear();
       $('sample').textContent = '退出试玩';
       install36(sample);
-      if (entry.slot.choose || entry.slot.id === 'craft') openChoiceModal();
+      if (entry.slot.choose || ['craft', 'letterBrew'].includes(entry.slot.id)) openChoiceModal();
     };
   }
   section36(

@@ -1,5 +1,5 @@
 import { qChoice, q, o, buff, die } from '../engine/options.js';
-import { need } from '../engine/stats.js';
+import { need, learnt } from '../engine/stats.js';
 export function expeditionOdds(s) {
   const success = s.difficulty === '闲游' ? 70 : s.difficulty === '逆境' ? 45 : 55;
   const fatal = s.difficulty === '闲游' ? 5 : s.difficulty === '逆境' ? 25 : 15;
@@ -7,6 +7,9 @@ export function expeditionOdds(s) {
 }
 export function* expedition(s, parent) {
   const odds = expeditionOdds(s);
+  const scout = ['百兽和鸣谱', '裂齿破罡劲', '夜渡安魂曲', '照魄剪影术', '星炬连心阵'].find((n) =>
+    learnt(s, n),
+  );
   const decision = yield qChoice(
     'expeditionChoice',
     '险地 · 是否深入',
@@ -17,6 +20,14 @@ export function* expedition(s, parent) {
         1,
         `成功${odds.success}%，受伤${odds.wounded}%，致命险情${odds.fatal}%。免死剩余${s.ward}次；成功获40商金、3灵草及本境20%修为`,
       ),
+      scout &&
+        buff(
+          '以' + scout + '引开守藏兽',
+          { silver: 12, herbs: 2 },
+          1,
+          {},
+          '取走外围药匣，不触发坍塌，也不取核心灵藏',
+        ),
       o('只在外围采集', { d: { herbs: 1 } }, 1, '获得1灵草，避开核心争夺与致命险情'),
       o('观察退路后返回', {}, 1, '保留资源，继续本轮修炼'),
     ],
