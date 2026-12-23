@@ -18,6 +18,7 @@ export async function render() {
         'council',
         'plan',
         'letters',
+        'den',
         'letterBrew',
         'desertDecision',
         'desertSurvey',

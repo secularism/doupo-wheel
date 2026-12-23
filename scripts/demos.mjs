@@ -92,12 +92,23 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => x.option.f.next !== 'letters').length,
+                    p.options.filter((x) => !['letters', 'den'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
 }
 assert.equal(wanted.size, 0);
+const wild = new Life(2);
+while (wild.peek().slot.id !== 'plan') {
+  if (wild.peek().slot.choose) wild.choose(0);
+  wild.commit();
+}
+wild.choose(wild.peek().options.findIndex((x) => x.option.f.next === 'den'));
+wild.commit();
+assert.equal(wild.peek().slot.id, 'den');
+const trial = encode(wild, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(trial).run.state, wild.state);
+await writeFile('dist/demos/den.json', trial);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

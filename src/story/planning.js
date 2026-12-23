@@ -8,6 +8,7 @@ import { itinerary, visit, localPeople, routeOptions } from './itinerary.js';
 import { desertQuest } from './desert.js';
 import { expedition } from './expedition.js';
 
+import { den, denAction } from './den.js';
 import { letters, letterAction } from './letters.js';
 function recipients(s) {
   const known = new Set([
@@ -67,6 +68,7 @@ export function planningOptions(s) {
       s.herbs >= 1 &&
       buff('草药调养', { herbs: -1, scars: -1 }, 1, { days: 10 }, '以灵草调理一层暗伤'),
     letterAction(s),
+    denAction(s),
   ].filter(Boolean);
 }
 
@@ -85,6 +87,7 @@ export function* planning(s, parent) {
   // Resolve that year's story before granting the activity's result.
   if (s.year !== beforeYear) yield* timeline(s, anchor);
   if (s.ended) return anchor;
+  if (action.f.next === 'den') yield* den(s, anchor);
   if (action.f.next === 'letters') yield* letters(s, anchor);
   if (action.f.next === 'explore') yield* explore(s, anchor);
   if (action.f.next === 'brew') yield* brew(s, anchor);

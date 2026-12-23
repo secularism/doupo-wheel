@@ -38,7 +38,7 @@ test('两代存档各自回放', () => {
   l.choose(2);
   l.commit();
   const text = encode(l, old.book, []);
-  assert.equal(JSON.parse(text).rev, 46);
+  assert.equal(JSON.parse(text).rev, 47);
   assert.deepEqual(decode(text).run.peek(), l.peek());
   assert.throws(() => decode('{}'));
 });

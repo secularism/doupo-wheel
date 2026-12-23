@@ -1,3 +1,4 @@
+import {denReport} from '../story/den.js';
 import { letterReport, medicineReport } from '../story/letters.js';
 import { houseReport } from '../story/school.js';
 import { lineageOf, inscription } from '../engine/heritage.js';
@@ -530,7 +531,7 @@ function openChoiceModal(combatTransition = null) {
         ) || '点击选择';
       btn.appendChild(strong);
       btn.appendChild(small);
-      const meta = /^(bazaar|letter|postBridge)/.test(entry.slot.id) ? [] : actionMeta(option);
+      const meta = /^(bazaar|letter|den|postBridge)/.test(entry.slot.id) ? [] : actionMeta(option);
       if (meta.length) {
         const detail = document.createElement('span');
         detail.className = 'choice-meta';
@@ -1006,6 +1007,7 @@ $('goals').onclick = () => {
   const s = life.state,
     v = W36.vocations[s.vocation];
   open36('机缘与志业');
+  if(s.den)section36('白耳族谱',denReport(s));
   if (revision(life) >= 46) {
     section36(
       '万里驿书',
@@ -1290,6 +1292,7 @@ function exportText() {
 }
 function summary() {
   const box = open36('此生终章');
+  if(life.state.den)section36('白耳族谱',denReport(life.state));
   if (life.state.letters)
     section36('驿路余音', letterReport(life.state).join('\n') || '药匣随身，信尚未启。');
   if (revision(life) >= 43) {
@@ -1537,6 +1540,7 @@ const samples = {
   craft: '开炉炼丹',
   council: '天府急令',
   plan: '安排人生',
+  den: '白耳归山',
   letters: '万里驿书',
   letterBrew: '驿站试丹',
   desertDecision: '沙海抉择',

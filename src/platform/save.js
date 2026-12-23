@@ -6,6 +6,7 @@ import { WheelLife as v40 } from '../compat/v40.js';
 import { WheelLife as v41 } from '../compat/v41.js';
 import { WheelLife as v42 } from '../compat/v42.js';
 import { WheelLife as v43 } from '../compat/v43.js';
+import { WheelLife as v46 } from '../compat/v46.js';
 import { WheelLife as v45 } from '../compat/v45.js';
 import { WheelLife as v44 } from '../compat/v44.js';
 import legacy from '../compat/v36.js';
@@ -15,20 +16,23 @@ export const store = {
   setItem: (key, value) => globalThis.localStorage.setItem(key, value),
 };
 export const ruleLabel = (rev) =>
-  rev === 46
-    ? '4.1开发版 · 万里驿书'
-    : rev === 45
-      ? '4.1开发版 · 峡口守卫'
-      : rev === 44
-        ? '4.1开发版 · 沙海行旅'
-        : rev === 43
-          ? '4.1开发版 · 沙海抉择'
-          : rev === 42
-            ? '4.1开发版 · 行程与寻访'
-            : rev === 41
-              ? '4.1开发版 · 人生安排'
-              : String(rev / 10);
+  rev === 47
+    ? '4.1开发版 · 白耳归山'
+    : rev === 46
+      ? '4.1开发版 · 万里驿书'
+      : rev === 45
+        ? '4.1开发版 · 峡口守卫'
+        : rev === 44
+          ? '4.1开发版 · 沙海行旅'
+          : rev === 43
+            ? '4.1开发版 · 沙海抉择'
+            : rev === 42
+              ? '4.1开发版 · 行程与寻访'
+              : rev === 41
+                ? '4.1开发版 · 人生安排'
+                : String(rev / 10);
 export function revision(run) {
+  if (run instanceof v46.Life) return 46;
   return run instanceof legacy.Life
     ? 36
     : run instanceof previous.Life
@@ -49,7 +53,7 @@ export function revision(run) {
                     ? 44
                     : run instanceof v45.Life
                       ? 45
-                      : 46;
+                      : 47;
 }
 export function encode(life, book, seen) {
   return JSON.stringify({ rev: revision(life), life: life.pack(), book, seen });
@@ -60,7 +64,7 @@ export function decode(text) {
     b = data.book;
   const list = (x) => Array.isArray(x) && x.every((v) => typeof v === 'string' && v.length <= 400);
   if (
-    ![36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].includes(data.rev) ||
+    ![36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47].includes(data.rev) ||
     !b ||
     !list(data.seen) ||
     ![b.marks, b.badges, b.worlds].every(list) ||
@@ -74,26 +78,28 @@ export function decode(text) {
   )
     throw Error('存档损坏或版本不一致');
   const rules =
-    data.rev === 36
-      ? legacy
-      : data.rev === 37
-        ? previous
-        : data.rev === 38
-          ? v38
-          : data.rev === 39
-            ? v39
-            : data.rev === 40
-              ? v40
-              : data.rev === 41
-                ? v41
-                : data.rev === 42
-                  ? v42
-                  : data.rev === 43
-                    ? v43
-                    : data.rev === 44
-                      ? v44
-                      : data.rev === 45
-                        ? v45
-                        : current;
+    data.rev === 46
+      ? v46
+      : data.rev === 36
+        ? legacy
+        : data.rev === 37
+          ? previous
+          : data.rev === 38
+            ? v38
+            : data.rev === 39
+              ? v39
+              : data.rev === 40
+                ? v40
+                : data.rev === 41
+                  ? v41
+                  : data.rev === 42
+                    ? v42
+                    : data.rev === 43
+                      ? v43
+                      : data.rev === 44
+                        ? v44
+                        : data.rev === 45
+                          ? v45
+                          : current;
   return { rules, run: rules.Life.restore(data.life), book: b, seen: data.seen };
 }

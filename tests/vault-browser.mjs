@@ -97,7 +97,7 @@ try {
   assert.equal(JSON.parse(await current()).rev, 40);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), PREVIOUS_SAVE_KEY), oldText);
   await page.click('#restart');
-  assert.equal(JSON.parse(await current()).rev, 46);
+  assert.equal(JSON.parse(await current()).rev, 47);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), PREVIOUS_SAVE_KEY), oldText);
   assert.deepEqual(errors, []);
   console.log(
