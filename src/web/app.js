@@ -1,3 +1,4 @@
+import {renderDashboard,renderAction} from './dashboard.tsx';
 import { samples } from '../data/samples.js';
 import {denReport} from '../story/den.js';
 import { letterReport, medicineReport } from '../story/letters.js';
@@ -29,14 +30,6 @@ const topic = byId('topic'),
   restart = byId('restart');
 const numZh = (n) => '零一二三四五六七八九'[n] || n;
 let life, mode, entry;
-function fitBox(id, size, min = 1.5) {
-  const e = byId(id);
-  e.style.fontSize = size + 'cqw';
-  while (size > min && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) {
-    size -= 0.13;
-    e.style.fontSize = size + 'cqw';
-  }
-}
 function paint(s, fx = '', label = '') {
   const need = WheelLife.need(s),
     rn = WheelLife.realm(s),
@@ -44,10 +37,10 @@ function paint(s, fx = '', label = '') {
     boost = WheelLife.rate(s) - 100;
   const baseWho = s.species || s.clan || s.route;
   const who = baseWho + (WheelLife.beast(s) && s.sex ? '（' + s.sex + '）' : '');
-  byId('ident').textContent = [who || '斗破苍穹', s.age !== null ? s.age + '岁' : '', rn]
+  const identity = [who || '斗破苍穹', s.age !== null ? s.age + '岁' : '', rn]
     .filter(Boolean)
     .join('  ·  ');
-  byId('energy').textContent =
+  const energy =
     s.emperor && !s.upper
       ? '斗帝'
       : active
@@ -55,8 +48,7 @@ function paint(s, fx = '', label = '') {
         : !baseWho
           ? '山河寻踪'
           : s.origin || s.family || '';
-  fitBox('info', 4.25);
-  byId('progress').style.width =
+  const progress =
     (s.emperor && !s.upper ? 100 : need ? Math.min(100, (s.exp / need) * 100) : 0) + '%';
   const signed = (n) => (n < 0 ? '－' : '＋') + Math.abs(n);
   const line = WheelLife.redline(s),
@@ -82,12 +74,11 @@ function paint(s, fx = '', label = '') {
     !s.ended && ['promote', 'ascend', 'greatUp'].includes(entry?.slot.id) && !fx
       ? '本次突破率 ' + entry.options[0].weight + '%　失败 ' + (100 - entry.options[0].weight) + '%'
       : '';
-  byId('perks').textContent = s.route
+  const perks = s.route
     ? stats.filter(Boolean).join('　')
     : s.mode
       ? [s.mode, s.difficulty].filter(Boolean).join(' · ')
       : '八种出身　·　十二志向　·　百世因缘';
-  fitBox('perks', 3.42);
   const tags = [
     ...(s.traits || []),
     s.reborn && '重塑肉身',
@@ -140,35 +131,8 @@ function paint(s, fx = '', label = '') {
   ];
   if (s.rank >= 5 && !WheelLife.beast(s))
     feature.push(s.rank >= 8 ? '空间之力' : s.rank >= 7 ? '踏空' : '斗气化翼');
-  const tray = byId('skills');
-  tray.innerHTML = '';
-  for (const t of [...new Set(feature.filter(Boolean))].slice(0, 18)) {
-    const tag = document.createElement('span');
-    tag.textContent = t;
-    tray.appendChild(tag);
-  }
-  let fs = 3.3;
-  tray.style.fontSize = fs + 'cqw';
-  const h = byId('head');
-  while (fs > 1.4 && h.scrollHeight > h.clientHeight + 1) {
-    fs -= 0.12;
-    tray.style.fontSize = fs + 'cqw';
-  }
   const [chapter, plot, track, period] = WheelLife.titleAt(s);
-  byId('arc').textContent = track + (chapter ? ' · ' + chapter : '');
-  byId('when').textContent = period;
-  byId('plot').textContent =
-    s.year == null ? '开启旅程，揭晓出身与时代，遇到抉择时可自主选择。' : plot || '时间线未定';
-  fitBox('chapter', 3.68);
-  const story = byId('story'),
-    bodyText = byId('plot');
-  let size = 3.85;
-  bodyText.style.fontSize = size + 'cqw';
-  while (size > 2.4 && story.scrollHeight > story.clientHeight + 1) {
-    size -= 0.1;
-    bodyText.style.fontSize = size + 'cqw';
-  }
-  const effect = byId('effect');
+  let effect;
   const pfx = fx.split(' · ').filter((t) => t && !label.includes(t) && !/^\d+岁$/.test(t));
   const xpHint =
     fx && active && label.includes('修为')
@@ -181,15 +145,20 @@ function paint(s, fx = '', label = '') {
   const choiceHint = !s.ended && entry?.slot.choose && !fx ? '轻触场景查看行动与代价' : '';
   if (s.ended && revision(life) >= 43) {
     const evaluation = evaluateEnding(s);
-    effect.textContent = `${s.ending === label ? '' : s.ending + ' · '}终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
+    effect = `${s.ending === label ? '' : s.ending + ' · '}终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
   } else {
-    effect.textContent = s.ended
+    effect = s.ended
       ? s.ending === label
         ? ''
         : s.ending
       : choiceHint || trial || pfx.join(' · ') || xpHint;
   }
-  fitBox('effect', 3.58, 2.4);
+  renderDashboard({
+    identity, energy, progress, perks, effect,
+    features: [...new Set(feature.filter(Boolean))].slice(0, 18),
+    arc: track + (chapter ? ' · ' + chapter : ''), period,
+    plot: s.year == null ? '开启旅程，揭晓出身与时代，遇到抉择时可自主选择。' : plot || '时间线未定',
+  });
 }
 function showAnswer(t) {
   if (answer.textContent === t && answer.style.fontSize) return;
@@ -241,16 +210,14 @@ function sceneAction(next) {
         ? '进入抉择'
         : '揭晓结果';
   const title = next?.slot.title || '此生终章';
-  byId('sceneTitle').textContent =
+  const heading =
     next && mode === 'ready'
       ? next.slot.choose
         ? '可选行动 · ' + next.options.length
         : '机缘 · ' + next.options.length + ' 种结果'
       : title;
-  byId('sceneAction').textContent = action + '　›';
   face.setAttribute('aria-label', title + '，' + action);
-  const hint = byId('sceneHint');
-  hint.textContent =
+  let hint =
     next?.slot.why ||
     (next?.slot.choose
       ? next.options
@@ -262,8 +229,9 @@ function sceneAction(next) {
     const total = next.options.reduce((n, x) => n + x.weight, 0);
     const risk = next.options.filter((x) => x.option.f.death).reduce((n, x) => n + x.weight, 0);
     if (risk)
-      hint.textContent = '致命事件权重 ' + ((100 * risk) / total).toFixed(1) + '% · ' + hint.textContent;
+      hint = '致命事件权重 ' + ((100 * risk) / total).toFixed(1) + '% · ' + hint;
   }
+  renderAction({ heading, hint, action });
 }
 const UX = (() => {
   const $ = byId;
