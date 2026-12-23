@@ -16,8 +16,16 @@ for (let i = 0; i < 48 && life.peek().slot.id === 'desertCombat'; i++) {
         : ids.includes('attack')
           ? 'attack'
           : 'rest';
+  const client = new Session(life.pack());
+  const { round, event } = client.view();
+  assert.deepEqual(
+    event.options.map((o) => o.combatAction),
+    ids,
+  );
+  const result = client.advance(round, event.options.find((o) => o.combatAction === id).index);
   life.choose(ids.indexOf(id));
   life.commit();
+  assert.deepEqual(result.view.actor, life.state);
   assert.deepEqual(Life.restore(life.pack()).state, life.state);
   const session = new Session(life.pack());
   assert.deepEqual(session.view().actor, life.state);

@@ -1,7 +1,7 @@
 import { samples } from '../src/data/samples.js';
 import { Life } from '../src/engine/life.js';
 import { encode, decode } from '../src/platform/save.js';
-import { oldSchool } from '../tests/school.js';
+import { oldSchool } from './school.js';
 import { lineageOf } from '../src/engine/heritage.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';

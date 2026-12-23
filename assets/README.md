@@ -3,7 +3,7 @@
 | 路径 | 用途 | 已知出处 | 权利状态 |
 | --- | --- | --- | --- |
 | scenes/central.svg、dark.svg、desert.svg、realm.svg、upper.svg、wild.svg | 网页六地背景，见 src/web/landscapes.js | 46e9fdb 入库 | 作者与原始授权待核实 |
-| models/cauldron.json | src/web/vessel.js 绘制药鼎 | 46e9fdb 入库 | 作者与原始授权待核实 |
+| models/cauldron.json | src/render/cauldron.ts 生成药鼎，网页绘制与 OBJ 导出共用 | 46e9fdb 入库 | 作者与原始授权待核实 |
 | src/mobile/icon-192.png、icon-512.png | PWA 图标 | 仓库历史文件 | 作者与原始授权待核实 |
 | docs/screenshots/*.png | README 游戏画面 | bc8b10b 入库，项目运行截图 | 沿用画面中素材的权利限制 |
 

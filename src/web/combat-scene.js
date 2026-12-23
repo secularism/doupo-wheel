@@ -1,7 +1,8 @@
-import { arena } from '../engine/skirmish.js';
+import { arenaFrame, screenPoint, tileSize } from '../render/arena.ts';
 import { animateCombat } from './combat-motion.js';
 export function drawCombatScene(list, entry, actor, transition, choose) {
   const b = actor.desert.battle;
+  const frame = arenaFrame(b);
   const section = document.createElement('section');
   section.className = 'combat-scene';
   const board = document.createElement('div');
@@ -11,22 +12,18 @@ export function drawCombatScene(list, entry, actor, transition, choose) {
   const svg = [
     '<svg viewBox="0 0 360 240" aria-hidden="true"><defs><linearGradient id="arenaSand" x2=".8" y2="1"><stop stop-color="#8d6445"/><stop offset="1" stop-color="#39272b"/></linearGradient></defs><rect width="360" height="240" fill="url(#arenaSand)"/>',
   ];
-  for (let y = 0; y < arena.height; y++)
-    for (let x = 0; x < arena.width; x++) {
-      const danger = b.enemy.aim && Math.abs(x - b.enemy.aim.x) + Math.abs(y - b.enemy.aim.y) <= 1;
-      svg.push(
-        `<rect class="${danger ? 'combat-warning' : ''}" x="${x * 40 + 1}" y="${y * 40 + 1}" width="38" height="38" rx="3" fill="${danger ? '#ed733977' : '#e6bb8711'}" stroke="${danger ? '#ffb88d' : '#d3ad6b22'}"/>`,
-      );
-    }
-  for (const [x, y] of arena.rocks)
+  for (const { x, y, danger } of frame.cells) {
     svg.push(
-      `<path d="M${x * 40 + 3} ${y * 40 + 34}l7-22 13-8 13 20-3 10z" fill="#493f3c" stroke="#a58d75"/><path d="M${x * 40 + 10} ${y * 40 + 12}l13-8 2 18z" fill="#877363"/>`,
+      `<rect class="${danger ? 'combat-warning' : ''}" x="${x * tileSize + 1}" y="${y * tileSize + 1}" width="38" height="38" rx="3" fill="${danger ? '#ed733977' : '#e6bb8711'}" stroke="${danger ? '#ffb88d' : '#d3ad6b22'}"/>`,
+    );
+  }
+  for (const { x, y } of frame.rocks)
+    svg.push(
+      `<path d="M${x * tileSize + 3} ${y * tileSize + 34}l7-22 13-8 13 20-3 10z" fill="#493f3c" stroke="#a58d75"/><path d="M${x * tileSize + 10} ${y * tileSize + 12}l13-8 2 18z" fill="#877363"/>`,
     );
   svg.push('<path d="M5 125l9-10v6h13v9H14v6z" fill="#9fcdad"/>');
-  const hx = b.hero.x * 40 + 20,
-    hy = b.hero.y * 40 + 20,
-    ex = b.enemy.x * 40 + 20,
-    ey = b.enemy.y * 40 + 20;
+  const { x: hx, y: hy } = screenPoint(frame.hero),
+    { x: ex, y: ey } = screenPoint(frame.enemy);
   svg.push(
     `<g transform="translate(${hx} ${hy})"><g class="combat-hero-motion"><g class="combat-hero-body"><ellipse cy="13" rx="13" ry="5" fill="#0005"/><path d="M-7 12l2-16h10l8 16z" fill="#78b9bd"/><circle cy="-9" r="6" fill="#edd8af"/><path d="M-7-10q7-15 14 0" fill="#27272c"/><path d="M8 5l13-15" stroke="#f9e0a0" stroke-width="3"/></g></g></g>`,
   );

@@ -1,6 +1,6 @@
 import { Life } from '../src/engine/life.js';
 import { lineageOf, validLineage } from '../src/engine/heritage.js';
-import { oldSchool } from '../tests/school.js';
+import { oldSchool } from './school.js';
 import assert from 'node:assert/strict';
 const original = oldSchool();
 let rounds = 0,

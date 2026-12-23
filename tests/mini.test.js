@@ -2,7 +2,7 @@ import { mini } from '../scripts/mini.mjs';
 import { runInNewContext } from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { Life } from '../src/engine/life.js';
-import { oldSchool } from './school.js';
+import { oldSchool } from '../scripts/school.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 test('微信页面打包后模拟接口，完整逐轮核对与 Web 同一局的结算', async () => {

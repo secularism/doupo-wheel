@@ -1,15 +1,6 @@
+import { arena, inStrikeRange } from './arena.ts';
+export { arena };
 // 固定步长场景战斗。每次输入推进一拍，完整状态可由人生轨迹回放。
-export const arena = {
-  width: 9,
-  height: 6,
-  rocks: [
-    [4, 1],
-    [4, 2],
-    [4, 4],
-    [1, 1],
-    [7, 4],
-  ],
-};
 const blocked = (x, y) =>
   x < 0 ||
   y < 0 ||
@@ -139,7 +130,7 @@ export function skirmishStep(previous, id) {
     return b;
   }
   if (e.phase === 'windup') {
-    const hit = distance(h, e.aim) <= 1;
+    const hit = inStrikeRange(h, e.aim);
     if (hit && id !== 'dodge') {
       h.hp = Math.max(0, h.hp - b.bite);
       log.push(`落钳命中，气血－${b.bite}`);

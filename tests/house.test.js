@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { decode, revision } from '../src/platform/save.js';
 import { WheelLife } from '../src/compat/v41.js';
 const { Life } = WheelLife;
-import { oldSchool } from './school.js';
+import { oldSchool } from '../scripts/school.js';
 import { lineageOf } from '../src/engine/heritage.js';
 import { ageHouse } from '../src/story/school.js';
 function play(l, until, choice = '抄录') {

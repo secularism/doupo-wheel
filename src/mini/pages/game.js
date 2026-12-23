@@ -4,7 +4,7 @@ import { Life } from '../../engine/life.js';
 import { realm, titleAt } from '../../engine/stats.js';
 import { lineageOf } from '../../engine/heritage.js';
 import { worldReport } from '../../engine/world.js';
-import { sectors, drawFace } from '../../web/wheel.js';
+import { sectors, drawFace } from '../../render/wheel.js';
 const key = 'wheel.mini.41';
 Page({
   data: { busy: true, angle: 0, duration: 0, result: '', choices: [] },

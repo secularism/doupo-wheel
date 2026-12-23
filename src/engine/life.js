@@ -1,3 +1,4 @@
+import { CURRENT_REVISION } from './revision.ts';
 import { validLineage } from './heritage.js';
 import { apply, consequence } from './effects.js';
 import { outing, addOuting } from './../story/paths.js';
@@ -30,7 +31,7 @@ class Life {
   }
   pack() {
     return {
-      rulesRevision: 47,
+      rulesRevision: CURRENT_REVISION,
       seed: this.seed,
       mark: this.mark,
       past: this.past,
@@ -40,7 +41,7 @@ class Life {
   }
   static restore(data) {
     if (
-      (data.rulesRevision !== undefined && data.rulesRevision !== 47) ||
+      (data.rulesRevision !== undefined && data.rulesRevision !== CURRENT_REVISION) ||
       !Number.isInteger(data.seed) ||
       data.seed < 0 ||
       data.seed > 4294967295 ||

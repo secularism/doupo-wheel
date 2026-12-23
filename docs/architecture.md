@@ -2,6 +2,15 @@
 
 基线为 bc8b10b。以下记录区分基线、当前分支的改动和后续任务。检查范围为 Git 历史、GitHub main 与 PR 状态、源码导入关系、关键入口、构建与现有测试。未做逐行全库审计，也没有测行覆盖率。
 
+## 单包决策与建模路径
+
+当前采用单仓单 npm 包。Web 和 PWA 共用同一页面，小程序由同一构建流程另行打包。三者共用回放、规则和测试，暂时不需要独立发布引擎。保留 npm、esbuild 和 Node Test。等编辑器或独立客户端需要单独安装、发布、隔离依赖时再评估 workspaces。增加 3D 视图本身不要求拆包。
+
+- engine/arena.ts 定义格子与攻击范围。render/arena.ts 将格子映射到屏幕或三维空间。三维以地图中心为原点，Y 向上，沿 XZ 排列。Web 使用屏幕投影。世界投影仅通过测试，尚无实时 3D 战场。
+- 从 Session.view() 读取战斗动作 combatAction 和 index，再用 advance(round, index) 提交。模型拾取、键盘或触控都应映射到已有动作。画面帧率不推进战斗。
+- render/cauldron.ts 根据药鼎截面生成网格与材质，Web 负责 Canvas 投影和交互。运行 npm run model:export 生成 dist/models/cauldron.obj 与同名 MTL，保存在同一目录，Blender 导入 Wavefront OBJ 时使用 Y 向上。导出为静态网格，不含动画、贴图或碰撞体。
+- 当前版本号在 engine/revision.ts。engine/session-rules.js 登记 rev40 起的单局版本，platform/save.js 另外加载 rev36–39 的网页版旧规则。更新时保留原版快照及映射，更新章节名和夹具。
+
 ## 调用路径与边界
 
 网页 app.js 目前直接操作 Life。小程序经 Session.view 和 advance 获取可序列化的视图并提交轮次。Life 按种子和选择记录回放，run.js 负责故事顺序，effects.js 结算选项，platform/save.js 选择规则版本，vault.js 管理网页档位。网页和小程序尚未完全统一客户端接口。
@@ -9,13 +18,13 @@
 | 层 | 负责什么 | 允许依赖 |
 | --- | --- | --- |
 | src/data | 事件表、文案、数值、试玩入口 | 同层数据 |
-| src/engine | 时间、数值、世界状态、结算、单局接口 | 数据和引擎。run、life、effects、index 暂可导入剧情，session 可选历史引擎 |
+| src/engine | 时间、数值、世界状态、结算、单局接口 | 数据和引擎。run、life、effects、index 暂可导入剧情，session-rules 可选历史引擎 |
 | src/story | 条件、选项、分支和事件编排 | 数据、引擎与其他剧情，不操作 DOM 或存储 |
 | src/platform | 存档、恢复、历史版本选择 | 引擎和只读兼容版本 |
 | src/web、src/mini、src/mobile | 输入、渲染、端能力、离线缓存 | 通过业务接口取值，概率与奖励由规则层决定 |
 | src/compat | 已发布规则快照 | 冻结，不跟随常规重构 |
 
-[分层测试](../tests/architecture.test.js) 用 TypeScript 语法树检查 data、engine、story 中的静态 import、再导出与字符串字面量动态导入。它不检查所有运行时调用，也不禁止所有剧情层内部循环。
+[分层测试](../tests/architecture.test.js) 用 TypeScript 语法树检查 data、engine、story、render、mini 中的静态 import、再导出与字符串字面量动态导入。它不检查所有运行时调用，也不禁止所有剧情层内部循环。
 
 ## 语言决策
 
@@ -29,11 +38,11 @@
 | 级别 | 基线证据 | 当前处置与验收标准 |
 | --- | --- | --- |
 | P1 | GitHub 查询 main 未保护，历史 PR 为 0。30 次提交里 7 次使用完全相同的营地标题 | 添加 PR 模板和检查。仍需管理员启用保护，并由另一人实际批准首次 PR |
-| P1 | 规则号及历史引擎选择分散在 life.js、session.js、platform/save.js。两人同时改事件顺序容易破坏回放 | 规则变动串行合并；后续统一版本注册表。旧夹具需从网页和 Session 支持的对应入口复原 |
+| P1 | 规则号及历史引擎选择分散在 life.js、session.js、platform/save.js。两人同时改事件顺序容易破坏回放 | 规则变动串行合并；本分支已统一共享版本映射。旧夹具需从网页和 Session 支持的对应入口复原 |
 | P2 | 基线 app.js 共 1643 行，试玩列表分散在 app、build、demos | 入口已归一至 data/samples.js。后续按存档面板、试玩和场景调度拆分，保留键盘和刷新测试 |
 | P2 | 按本地 import 图，data、engine、story 共 22 个模块存在回到自身的路径 | 将 world36 查询移到 engine/world-event.js 后为 18 个，剩余在 story 内。优先抽取 battle 与 war 等模块的共享查询，避免跨模块顶层初始化 |
 | P2 | 已有 15 个 Node 测试文件、场景脚本与历史夹具，但没有 CI 或类型检查 | 新增分层和试玩测试、严格检查试点、Windows 工作流。远端执行结果需看首次 PR。Edge 视口不能代替手机真机 |
-| P2 | 构建试玩与测试共用 tests/school.js，小程序引用 web/wheel.js | 后续将种子工厂和纯绘图拆到共享目录，分别验证无测试目录构建和小程序模拟 |
+| P2 | 构建试玩与测试共用 tests/school.js，小程序引用 web/wheel.js | 本分支已迁至 scripts/school.js 与 render/wheel.js |
 | P2 | 素材已有模型与场景文件，未见统一权利清单或仓库许可证 | 增加台账。发布前核实来源、改编授权与署名，不擅自声明开源 |
 
 ## 变更规则

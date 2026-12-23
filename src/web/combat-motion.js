@@ -1,3 +1,4 @@
+import { screenPoint, tileSize } from '../render/arena.ts';
 // 表现层只读取前后快照。动画中断不改变已提交的战斗结果。
 export function animateCombat(board, before, after, action) {
   if (
@@ -12,7 +13,7 @@ export function animateCombat(board, before, after, action) {
     if (a.x !== b.x || a.y !== b.y)
       node.animate(
         [
-          { transform: `translate(${(a.x - b.x) * 40}px, ${(a.y - b.y) * 40}px)` },
+          { transform: `translate(${(a.x - b.x) * tileSize}px, ${(a.y - b.y) * tileSize}px)` },
           { transform: 'translate(0,0)' },
         ],
         { duration: 220, easing: 'ease-out' },
@@ -49,10 +50,10 @@ export function animateCombat(board, before, after, action) {
     effect(
       'line',
       {
-        x1: after.hero.x * 40 + 20,
-        y1: after.hero.y * 40 + 20,
-        x2: after.enemy.x * 40 + 20,
-        y2: after.enemy.y * 40 + 20,
+        x1: screenPoint(after.hero).x,
+        y1: screenPoint(after.hero).y,
+        x2: screenPoint(after.enemy).x,
+        y2: screenPoint(after.enemy).y,
         stroke: '#9be5f0',
         'stroke-width': 8,
         'stroke-linecap': 'round',
@@ -63,8 +64,8 @@ export function animateCombat(board, before, after, action) {
     effect(
       'circle',
       {
-        cx: before.enemy.aim.x * 40 + 20,
-        cy: before.enemy.aim.y * 40 + 20,
+        cx: screenPoint(before.enemy.aim).x,
+        cy: screenPoint(before.enemy.aim).y,
         r: 46,
         fill: '#ff9b4a44',
         stroke: '#ffb47a',
@@ -80,8 +81,8 @@ export function animateCombat(board, before, after, action) {
     const damage = before[key].hp - after[key].hp;
     if (damage <= 0) continue;
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    text.setAttribute('x', after[key].x * 40 + 20);
-    text.setAttribute('y', after[key].y * 40);
+    text.setAttribute('x', screenPoint(after[key]).x);
+    text.setAttribute('y', after[key].y * tileSize);
     text.setAttribute('fill', color);
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('font-size', '18');

@@ -84,7 +84,7 @@ test('单局客户端与网页地图选择进入相同结算，五条路线可�
     assert.equal(copy.state.visited.length, 1);
   }
 });
-import { oldSchool } from './school.js';
+import { oldSchool } from '../scripts/school.js';
 import { lineageOf } from '../src/engine/heritage.js';
 import { explore } from '../src/story/explore.js';
 test('两世传承与古祠奖励只可领取一次', () => {

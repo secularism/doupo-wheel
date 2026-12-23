@@ -4,7 +4,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { CURRENT_SAVE_KEY } from '../src/platform/vault.js';
 import { decode, encode } from '../src/platform/save.js';
-import { oldSchool } from './school.js';
+import { oldSchool } from '../scripts/school.js';
 await mkdir('test-results', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {

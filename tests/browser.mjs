@@ -1,4 +1,4 @@
-import { oldSchool } from './school.js';
+import { oldSchool } from '../scripts/school.js';
 import { offlineTest } from './offline.mjs';
 import { Life } from '../src/engine/life.js';
 import { decode, encode } from '../src/platform/save.js';
