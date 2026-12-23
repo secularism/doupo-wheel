@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initial } from '../src/engine/stats.js';
-import { advanceCalendar, dateLabel } from '../src/engine/calendar.js';
+import { advanceCalendar, dateLabel } from '../src/engine/calendar.ts';
 import { apply } from '../src/engine/effects.js';
 import { planning, planningOptions } from '../src/story/planning.js';
 import { Life } from '../src/engine/life.js';

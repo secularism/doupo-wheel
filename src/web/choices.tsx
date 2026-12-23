@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { cell, route } from '../engine/routes.js';
+import { cell, route } from '../engine/routes.ts';
 import { xy, fallback } from './terrain.ts';
 import { createValley } from './valley.ts';
 

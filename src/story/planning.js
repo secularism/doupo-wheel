@@ -1,5 +1,5 @@
 import { qChoice, q, o, buff } from '../engine/options.js';
-import { dateLabel } from '../engine/calendar.js';
+import { dateLabel } from '../engine/calendar.ts';
 import { explore } from './explore.js';
 import { brew } from './camp.js';
 import { bazaar } from './market.js';

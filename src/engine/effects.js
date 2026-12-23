@@ -1,5 +1,5 @@
 import { ageHouse } from '../story/school.js';
-import { advanceCalendar, dateLabel } from './calendar.js';
+import { advanceCalendar, dateLabel } from './calendar.ts';
 import { worldStep } from './world.js';
 import { heroStep } from './progress.js';
 import { bonded } from './../story/lineage.js';

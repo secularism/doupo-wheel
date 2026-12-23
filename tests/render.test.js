@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { arenaFrame, screenPoint, worldPoint } from '../src/render/arena.ts';
 import { mesh, palette } from '../src/render/cauldron.ts';
-import { startSkirmish } from '../src/engine/skirmish.js';
+import { startSkirmish } from '../src/engine/skirmish.ts';
 import { Session } from '../src/engine/session.js';
 import { decode, revision } from '../src/platform/save.js';
 import { readFileSync } from 'node:fs';

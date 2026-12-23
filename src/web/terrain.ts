@@ -1,4 +1,4 @@
-import { obstacles } from '../engine/routes.js';
+import { obstacles } from '../engine/routes.ts';
 export const xy = (i: number) => [(i % 9) * 40 + 20, Math.floor(i / 9) * 52 + 26] as const;
 export function fallback() {
   return `<svg viewBox="0 0 360 260" preserveAspectRatio="none" aria-hidden="true">

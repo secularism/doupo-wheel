@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startSkirmish, skirmishStep, combatActions, arena } from '../src/engine/skirmish.js';
+import { startSkirmish, skirmishStep, combatActions, arena } from '../src/engine/skirmish.ts';
 import { desertCombat } from '../src/story/desert-combat.js';
 import { initial } from '../src/engine/stats.js';
 import { apply } from '../src/engine/effects.js';

@@ -1,5 +1,5 @@
 import { CanvasRenderer, Container, Graphics } from 'pixi.js';
-import { obstacles } from '../engine/routes.js';
+import { obstacles } from '../engine/routes.ts';
 import { xy } from './terrain.ts';
 
 // 棋格移动才重绘。静态地图无需常驻的帧循环或独立 WebGL 上下文。

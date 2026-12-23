@@ -1,18 +1,34 @@
 import { arena, inStrikeRange } from './arena.ts';
 export { arena };
+type Cell = { x: number; y: number };
+type Unit = Cell & { hp: number; max: number };
+export type Battle = {
+  tick: number;
+  hero: Unit & { energy: number; skill: number; dodge: number };
+  enemy: Unit & { phase: 'hunt' | 'windup' | 'recover'; aim: Cell | null };
+  damage: number;
+  bite: number;
+  outcome: null | 'won' | 'lost' | 'escaped';
+  log: string[];
+};
+type Move = 'left' | 'right' | 'up' | 'down';
+type Action = { label: string; description: string } & (
+  { id: Move; dx: number; dy: number } | { id: 'attack' | 'skill' | 'dodge' | 'rest' | 'escape' }
+);
+export type CombatAction = Action['id'];
 // 固定步长场景战斗。每次输入推进一拍，完整状态可由人生轨迹回放。
-const blocked = (x, y) =>
+const blocked = (x: number, y: number) =>
   x < 0 ||
   y < 0 ||
   x >= arena.width ||
   y >= arena.height ||
   arena.rocks.some((p) => p[0] === x && p[1] === y);
-const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-function pursue(e, h) {
-  const queue = [{ x: e.x, y: e.y, path: [] }],
+const distance = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+function pursue(e: Cell, h: Cell) {
+  const queue: (Cell & { path: [number, number][] })[] = [{ x: e.x, y: e.y, path: [] }],
     seen = new Set([`${e.x},${e.y}`]);
   while (queue.length) {
-    const p = queue.shift();
+    const p = queue.shift()!;
     if (distance(p, h) === 1) return p.path[0];
     for (const [dx, dy] of [
       [-1, 0],
@@ -29,7 +45,12 @@ function pursue(e, h) {
     }
   }
 }
-export function startSkirmish(s) {
+export function startSkirmish(s: {
+  rank: number;
+  armor: number;
+  power: number;
+  difficulty?: string;
+}): Battle {
   return {
     tick: 0,
     hero: {
@@ -48,17 +69,17 @@ export function startSkirmish(s) {
     log: ['赤砂蝎挡在峡口。它会先蓄力标记攻击位置，下一拍才落钳。西侧出口可以撤离。'],
   };
 }
-export function combatActions(b) {
+export function combatActions(b: Battle): Action[] {
   if (b.outcome) return [];
   const h = b.hero,
     e = b.enemy;
-  const moves = [
+  const moves: [Move, string, number, number][] = [
     ['left', '向左', -1, 0],
     ['right', '向右', 1, 0],
     ['up', '向上', 0, -1],
     ['down', '向下', 0, 1],
   ];
-  const list = moves
+  const list: Action[] = moves
     .filter(([, , dx, dy]) => !blocked(h.x + dx, h.y + dy) && !(h.x + dx === e.x && h.y + dy === e.y))
     .map(([id, label, dx, dy]) => ({
       id,
@@ -86,7 +107,7 @@ export function combatActions(b) {
     });
   return list;
 }
-export function skirmishStep(previous, id) {
+export function skirmishStep(previous: Battle, id: CombatAction): Battle {
   const action = combatActions(previous).find((a) => a.id === id);
   if (!action) throw Error('无效战斗行动');
   const b = structuredClone(previous),
@@ -96,7 +117,7 @@ export function skirmishStep(previous, id) {
   h.skill = Math.max(0, h.skill - 1);
   h.dodge = Math.max(0, h.dodge - 1);
   const log = [];
-  if (action.dx || action.dy) {
+  if ('dx' in action) {
     h.x += action.dx;
     h.y += action.dy;
     log.push(action.label + '一格');

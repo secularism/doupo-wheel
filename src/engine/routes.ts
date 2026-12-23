@@ -1,8 +1,6 @@
 export const obstacles = new Set([3, 9, 12, 15, 21, 25, 28, 32, 39, 43]);
-/** @param {number} x @param {number} y */
-export const cell = (x, y) => y * 9 + x;
-/** @param {number} start @param {number} end @returns {number[]} */
-export function route(start, end) {
+export const cell = (x: number, y: number) => y * 9 + x;
+export function route(start: number, end: number): number[] {
   const queue = [[start]],
     seen = new Set([start]);
   for (const path of queue) {

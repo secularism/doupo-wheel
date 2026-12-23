@@ -1,8 +1,9 @@
+import { sites, detours } from '../src/data/exploration.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decode, revision } from '../src/platform/save.js';
-import { route, obstacles } from '../src/engine/routes.js';
+import { route, obstacles } from '../src/engine/routes.ts';
 test('所有可行走格均可到达，路线不穿山、不跳格', () => {
   for (let i = 0; i < 45; i++)
     for (let j = 0; j < 45; j++) {
@@ -30,4 +31,24 @@ test('3.9 会盟存档按原版结算', () => {
   run.choose(0);
   run.commit();
   assert.equal(run.peek().slot.id, 'vote');
+});
+
+test('游历配置地点唯一且可达，沿途奇遇有选项与有效奖励', () => {
+  const names = new Set(),
+    cells = new Set();
+  for (const point of [...sites, ...detours]) {
+    const { x, y, name } = point;
+    assert.ok(Number.isInteger(x) && x >= 0 && x < 9 && Number.isInteger(y) && y >= 0 && y < 5, name);
+    assert.ok(route(31, y * 9 + x).length, name);
+    assert.ok(!names.has(name) && !cells.has(y * 9 + x), name);
+    names.add(name);
+    cells.add(y * 9 + x);
+  }
+  for (const { choices } of detours) {
+    assert.ok(choices.length >= 2);
+    for (const [label, delta] of choices) {
+      assert.ok(label.trim());
+      assert.ok(Object.values(delta).length && Object.values(delta).every(Number.isFinite));
+    }
+  }
 });
