@@ -23,7 +23,9 @@ export function evaluateEnding(s) {
     clamp((s.merit || 0) + (s.ward || 0), 0, 10),
     s.merit ? `功勋${s.merit}` : '未留下功勋记录',
   );
-  if (s.dead && s.endKind !== 'natural') add('结局代价', s.rank >= 7 ? -8 : -18, '在险境中陨落');
+  if (s.upper || s.emperor) add('超凡入帝', 5, '突破凡俗寿限');
+  if (s.fallen && !s.reborn) add('结局代价', -8, '肉身陨落，残魂故事结束');
+  else if (s.dead && s.endKind !== 'natural') add('结局代价', s.rank >= 7 ? -8 : -18, '在险境中陨落');
   else if (s.endKind === 'natural') add('结局代价', 0, '寿终正寝');
   else add('结局代价', 0, '主动选择归宿');
   const score = clamp(
@@ -42,10 +44,12 @@ export function evaluateEnding(s) {
             ? '留有遗憾'
             : '壮志未酬';
   const reason =
-    s.dead && s.endKind !== 'natural'
-      ? '生命在险境中提前终止，评价保留已完成的修行与因果。'
-      : s.endKind === 'natural'
-        ? `自然寿终于${s.endLimit ?? lifespan(s)}岁，按终局时的积累评定。`
-        : '你主动为这一生选择了落点，评价依据是已经兑现的志业与传承。';
+    s.fallen && !s.reborn
+      ? '肉身陨落后未能重返人间，已留下的传承仍计入评价。'
+      : s.dead && s.endKind !== 'natural'
+        ? '生命在险境中提前终止，评价保留已完成的修行与因果。'
+        : s.endKind === 'natural'
+          ? `自然寿终于${s.endLimit ?? lifespan(s)}岁，按终局时的积累评定。`
+          : '你主动为这一生选择了落点，评价依据是已经兑现的志业与传承。';
   return { score, grade, reason, factors };
 }

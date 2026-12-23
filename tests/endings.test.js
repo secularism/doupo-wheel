@@ -98,3 +98,23 @@ test('ending evaluation explains score without changing ending state', () => {
   assert.ok(fallen.score < result.score);
   assert.match(fallen.reason, /提前终止/);
 });
+
+test('帝境可达百分，残魂终章与在世归隐分开判定', () => {
+  const s = {
+    ...initial(),
+    rank: 9,
+    emperor: true,
+    vocation: '丹道',
+    renown36: 4,
+    fires: ['一', '二', '三', '四'],
+    friend: '故人',
+    protege: '弟子',
+    merit: 10,
+    ended: true,
+  };
+  assert.equal(evaluateEnding(s).score, 100);
+  const fallen = { ...s, emperor: false, fallen: '绝境', ending: '戒中师父，薪火相传' };
+  assert.match(endingReason(fallen), /残魂/);
+  assert.match(evaluateEnding(fallen).reason, /肉身陨落/);
+  assert.equal(evaluateEnding(fallen).score, 87);
+});

@@ -7,7 +7,6 @@ import { drawDesertScene } from './desert-scene.js';
 import { drawCombatScene } from './combat-scene.js';
 import { landscapes, atlas } from './landscapes.js';
 import { Library } from './../data/library.js';
-import { sectors, drawFace, TURN, rotateIntoTurn, pace, spinDistance, targetSector } from './wheel.js';
 import { store, decode, encode, revision, ruleLabel } from '../platform/save.js';
 import { SaveVault, CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY, RECOVERY_KEY } from '../platform/vault.js';
 import { dateLabel } from '../engine/calendar.js';
@@ -19,26 +18,13 @@ import { assessment } from '../engine/assessment.js';
 import { WheelLife as current } from './../engine/index.js';
 let WheelLife = current,
   trial = null;
-function applyAngle(value) {
-  rotation = value;
-  rotor.style.transform = 'rotate(' + rotation + 'rad)';
-}
 const byId = (id) => document.getElementById(id);
-const face = byId('dial'),
-  rotor = byId('rotor'),
-  baseCanvas = byId('disk');
+const face = byId('dial');
 const topic = byId('topic'),
   answer = byId('answer'),
   restart = byId('restart');
 const numZh = (n) => '零一二三四五六七八九'[n] || n;
-let life,
-  mode,
-  entry,
-  winner,
-  parts,
-  rotation,
-  frameId = 0;
-
+let life, mode, entry;
 function fitBox(id, size, min = 1.5) {
   const e = byId(id);
   e.style.fontSize = size + 'cqw';
@@ -168,7 +154,7 @@ function paint(s, fx = '', label = '') {
   byId('arc').textContent = track + (chapter ? ' · ' + chapter : '');
   byId('when').textContent = period;
   byId('plot').textContent =
-    s.year == null ? '转动轮盘抽取出身与时代，遇到 ★ 可自主选择。' : plot || '时间线未定';
+    s.year == null ? '开启旅程，揭晓出身与时代，遇到抉择时可自主选择。' : plot || '时间线未定';
   fitBox('chapter', 3.68);
   const story = byId('story'),
     bodyText = byId('plot');
@@ -188,7 +174,7 @@ function paint(s, fx = '', label = '') {
           : '修为已满，可冲关'
         : '距突破还差 ' + (need - s.exp) + ' 修为'
       : '';
-  const choiceHint = !s.ended && entry?.slot.choose && !fx ? '【关键抉择】点击轮盘自主决断' : '';
+  const choiceHint = !s.ended && entry?.slot.choose && !fx ? '轻触场景查看行动与代价' : '';
   if (s.ended && revision(life) >= 43) {
     const evaluation = evaluateEnding(s);
     effect.textContent = `${s.ending === label ? '' : s.ending + ' · '}终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
@@ -212,29 +198,69 @@ function showDeck() {
   entry = life.peek();
   if (!entry) return;
   mode = 'ready';
-  winner = -1;
-  face.classList.remove('settled-glow');
-  parts = sectors(
-    entry.options.map(({ option, weight }) => ({ label: option.label, dialLabel: option.dial, weight })),
-  );
-  topic.textContent = (entry.slot.choose ? '★ ' : '') + entry.slot.title;
-  topic.parentElement.style.fontSize = Math.min(5.0, 68 / (topic.textContent.length + 0.4)) + 'cqw';
-  face.setAttribute('aria-label', entry.slot.title + '，转动轮盘');
+  topic.textContent = entry.slot.title;
+  topic.parentElement.style.fontSize = Math.min(5, 68 / (topic.textContent.length + 0.4)) + 'cqw';
   face.setAttribute('aria-disabled', 'false');
-  showAnswer(
-    entry.slot.choose
-      ? life.count
-        ? '点击决断'
-        : '轻触轮盘，选择此生'
-      : life.count
-        ? '？？？'
-        : '轻触轮盘，开启此生',
-  );
-  applyAngle(Math.PI / 2);
-  drawFace(baseCanvas, parts);
+  showAnswer(entry.slot.choose ? '由你定夺' : '机缘待揭');
   paint(life.state);
+  sceneAction(entry);
 }
+function showOdds(list, options) {
+  const total = options.reduce((n, x) => n + x.weight, 0);
+  for (const { option, weight } of options) {
+    const row = el36('div', option.label, list);
+    row.className = 'craft-chance';
+    row.style.setProperty('--chance', (weight / total) * 100 + '%');
+    el36(
+      'strong',
+      weight / total < 0.0005 ? '<0.1%' : Number(((weight / total) * 100).toFixed(1)) + '%',
+      row,
+    );
+  }
+}
+byId('odds').onclick = () => {
+  stopAuto();
+  const next = life.peek();
+  if (!next || next.slot.choose) return;
+  const list = open36(next.slot.title + ' · 可能结果');
+  el36('p', '按当前条件计算，百分比四舍五入。查看不会消耗行动。', list);
+  showOdds(list, next.options);
+};
+function sceneAction(next) {
+  byId('odds').hidden = !next || !!next.slot.choose;
 
+  const action = !next
+    ? '查看人生卡'
+    : next.slot.id === 'craft'
+      ? '查看药鼎'
+      : next.slot.choose
+        ? '进入抉择'
+        : '揭晓结果';
+  const title = next?.slot.title || '此生终章';
+  byId('sceneTitle').textContent =
+    next && mode === 'ready'
+      ? next.slot.choose
+        ? '可选行动 · ' + next.options.length
+        : '机缘 · ' + next.options.length + ' 种结果'
+      : title;
+  byId('sceneAction').textContent = action + '　›';
+  face.setAttribute('aria-label', title + '，' + action);
+  const hint = byId('sceneHint');
+  hint.textContent =
+    next?.slot.why ||
+    (next?.slot.choose
+      ? next.options
+          .slice(0, 3)
+          .map((x) => x.option.label)
+          .join(' · ')
+      : '');
+  if (next && !next.slot.choose) {
+    const total = next.options.reduce((n, x) => n + x.weight, 0);
+    const risk = next.options.filter((x) => x.option.f.death).reduce((n, x) => n + x.weight, 0);
+    if (risk)
+      hint.textContent = '致命事件权重 ' + ((100 * risk) / total).toFixed(1) + '% · ' + hint.textContent;
+  }
+}
 const UX = (() => {
   const $ = byId;
   let speed = 0,
@@ -351,7 +377,7 @@ const UX = (() => {
   }
   $('speed').onclick = () => {
     speed = (speed + 1) % 3;
-    $('speed').textContent = ['普通', '快速', '瞬转'][speed];
+    $('speed').textContent = ['普通', '快速', '极速'][speed];
   };
   $('closePanel').onclick = () => closeModal('panel');
   $('panel').addEventListener('click', (e) => {
@@ -412,7 +438,7 @@ const UX = (() => {
             .filter(Boolean)
             .join(' · ')
         : '',
-      '【轮盘次数】' + life.count + ' 轮',
+      '【行动次数】' + life.count + ' 轮',
       s.ending ? '【最终归宿】' + s.ending : '',
     ].filter(Boolean);
     panel(s.ended ? '人生总览' : '人物档案', lines.join('\n'));
@@ -463,12 +489,29 @@ function openChoiceModal(combatTransition = null) {
   if (entry.slot.id === 'camp' && life.state.pill && life.state.herbs) showVessel(list, life.state);
   const combat = entry.slot.scene?.type === 'combat';
   byId('choiceWhy').hidden = combat;
+  const pending = entry;
   const choose = (idx) => {
+    if (entry !== pending || life.peek() !== pending || byId('choiceModal').hidden) return;
     UX.closeModal('choiceModal');
-    life.choose(idx);
-    if (entry.slot.id === 'plan' || entry.slot.id === 'camp') commitChosenDirectly();
-    else spinToChosen(true);
+    if (pending.slot.choose) life.choose(idx);
+    resolveAction();
   };
+  if (entry.slot.id === 'craft' && !entry.slot.choose) {
+    const s = life.state;
+    showVessel(list, s);
+    el36('small', '拖动药鼎或按左右键旋转', list).className = 'craft-tip';
+    el36(
+      'div',
+      '丹术 ' + s.pill + '　灵魂 ' + s.soul + '　异火 ' + s.fires.length + '　余草 ' + s.herbs,
+      list,
+    ).className = 'craft-stats';
+    showOdds(list, entry.options);
+    const button = el36('button', '开鼎收丹', list);
+    button.className = 'open-furnace';
+    button.onclick = () => choose();
+    UX.openModal('choiceModal');
+    return;
+  }
   if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
   else
     entry.options.forEach(({ option }, idx) => {
@@ -486,13 +529,19 @@ function openChoiceModal(combatTransition = null) {
         ) || '点击选择';
       btn.appendChild(strong);
       btn.appendChild(small);
-      const meta = actionMeta(option);
+      const meta = entry.slot.id === 'bazaar' ? [] : actionMeta(option);
       if (meta.length) {
         const detail = document.createElement('span');
         detail.className = 'choice-meta';
         detail.textContent = meta.join('　');
         btn.appendChild(detail);
       }
+      if (entry.slot.id === 'bazaar')
+        el36(
+          'span',
+          '交易后余 ' + (life.state.silver + (option.f.d?.silver || 0)) + ' 商金',
+          btn,
+        ).className = 'balance';
       btn.onclick = () => choose(idx);
       list.appendChild(btn);
     });
@@ -502,112 +551,47 @@ function openChoiceModal(combatTransition = null) {
   if (entry.slot.scene?.type === 'combat') list.querySelector('.combat-board').focus();
 }
 
-function commitChosenDirectly() {
-  const chosen = entry.index;
-  const before = UX.snapshot(life.state);
+function resolveAction() {
   const previous = entry;
-  const label = entry.options[chosen].option.label;
+  const option = previous.options[previous.index].option;
+  const combat = previous.slot.scene?.type === 'combat';
+  const transition = combat
+    ? { before: structuredClone(life.state.desert.battle), action: option.f.combatAction }
+    : null;
+  const before = UX.snapshot(life.state);
   life.commit();
   mode = life.state.ended ? 'finished' : 'settled';
-  winner = chosen;
-  drawFace(baseCanvas, parts, winner);
-  face.classList.add('settled-glow');
-  showAnswer(label);
-  paint(life.state, previous.effect, label);
-  face.setAttribute('aria-disabled', 'false');
-  UX.result(before, life.state, previous, label);
+  if (life.state.fallen && life.step.value?.id === 'soulChoice') previous.effect = '肉身陨落，残魂未散';
+  showAnswer(option.label);
+  paint(life.state, previous.effect, option.label);
+  UX.result(before, life.state, previous, option.label);
   after36(before);
-  showDeck();
-  showAnswer(label);
-  if (!life.state.ended && (entry?.slot.choose || entry?.slot.id === 'explore' || entry?.slot.scene))
-    openChoiceModal();
-}
-
-function spinToChosen(fast = false) {
-  if (entry.slot.scene?.type === 'combat') {
-    const transition = {
-      before: structuredClone(life.state.desert.battle),
-      action: entry.options[entry.index].option.f.combatAction,
-    };
-    const chosen = entry.index,
-      label = entry.options[chosen].option.label;
-    const before = UX.snapshot(life.state),
-      previous = entry;
-    life.commit();
-    UX.result(before, life.state, previous, label);
-    after36(before);
-    mode = 'settled';
+  const next = life.peek();
+  sceneAction(next);
+  if (!next) return;
+  const chain = combat || ['plan', 'camp', 'explore', 'roadEvent'].includes(previous.slot.id);
+  if (chain && (next.slot.choose || next.slot.id === 'craft')) {
     showDeck();
+    showAnswer(option.label);
     openChoiceModal(transition);
-    return;
   }
-  mode = 'spinning';
-  face.setAttribute('aria-disabled', 'true');
-  const random = WheelLife.random,
-    chosen = entry.index,
-    slice = parts[chosen];
-  const center = slice.start + (slice.end - slice.start) * (0.23 + 0.54 * random());
-  const travel =
-    (fast ? 1 : 3 + Math.floor(random() * 3)) * TURN + rotateIntoTurn(-center - Math.PI / 2);
-  const spin = fast ? 32 : pace[Math.floor(random() * pace.length)],
-    start = performance.now();
-  function step(now) {
-    const k = Math.min(
-      spin,
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? spin
-        : Math.max(0, (now - start) * 0.03 * UX.speed()),
-    );
-    const t = Math.max(0, (k - 5) / (spin - 5));
-    applyAngle(Math.PI / 2 + travel * spinDistance(t));
-    const ix = targetSector(parts, rotation);
-    showAnswer(k < 5 ? '？？？' : parts[ix].label);
-    if (k < spin) {
-      frameId = requestAnimationFrame(step);
-      return;
-    }
-    frameId = 0;
-    if (ix !== chosen) throw Error('停针与选中扇区不符');
-    winner = ix;
-    const before = UX.snapshot(life.state);
-    life.commit();
-    mode = life.state.ended ? 'finished' : 'settled';
-    if (life.state.fallen && !life.state.ended && life.step.value?.id === 'soulChoice')
-      entry.effect = '肉身陨落，残魂未散';
-    drawFace(baseCanvas, parts, winner);
-    face.classList.add('settled-glow');
-    paint(life.state, entry.effect, parts[winner].label);
-    const next = life.state.ended ? byId('effect').textContent : '转下一盘';
-    face.setAttribute(
-      'aria-label',
-      [topic.textContent, parts[winner].label, next].filter(Boolean).join('，'),
-    );
-    face.setAttribute('aria-disabled', 'false');
-    UX.result(before, life.state, entry, parts[winner].label);
-    after36(before);
-  }
-  frameId = requestAnimationFrame(step);
 }
-
 function play() {
   if (UX.modalOpen()) return;
   if (mode === 'finished') {
     summary();
     return;
   }
-  if (mode === 'spinning' || mode === 'finished') return;
   if (mode === 'settled') showDeck();
-  if (entry?.slot.choose) {
+  if (entry?.slot.choose || entry?.slot.id === 'craft') {
     openChoiceModal();
     return;
   }
-  spinToChosen(false);
+  resolveAction();
 }
 function fresh(mark = '') {
   stopAuto();
   UX.reset();
-  cancelAnimationFrame(frameId);
-  frameId = 0;
   WheelLife = current;
   life = new WheelLife.Life(undefined, mark, book.history[0]?.legacy || '', book.history[0]?.ancestry);
   mode = 'ready';
@@ -791,8 +775,6 @@ const parse36 = decode;
 function install36(data) {
   stopAuto();
   UX.reset();
-  cancelAnimationFrame(frameId);
-  frameId = 0;
   WheelLife = data.rules;
   life = data.run;
   book = data.book;
@@ -803,13 +785,7 @@ function install36(data) {
   if (life.state.ended) {
     mode = 'finished';
     entry = null;
-    parts = sectors([
-      { label: '此生终章', weight: 1 },
-      { label: '查看人生卡', weight: 1 },
-    ]);
-    winner = -1;
-    applyAngle(Math.PI / 2);
-    drawFace(baseCanvas, parts);
+    sceneAction(null);
     topic.textContent = '此生终章';
     showAnswer(life.state.ending);
     paint(life.state);
@@ -826,7 +802,6 @@ function stopAuto() {
 }
 function autoNext() {
   if (!autoMode || UX.modalOpen() || mode === 'finished') return stopAuto();
-  if (mode === 'spinning') return;
   if (mode === 'settled') showDeck();
   if (entry.slot.choose) {
     stopAuto();
@@ -865,8 +840,8 @@ $('auto').onclick = () => {
     return;
   }
   if (mode === 'finished') return summary();
-  open36('自动转轮');
-  section36('始终由你做决定', '遇到自主选择自动暂停。再次点击“暂停”可随时停止。瞬转速度适合长局。');
+  open36('自动推进');
+  section36('始终由你做决定', '遇到自主选择自动暂停。再次点击“暂停”可随时停止。极速模式适合长局。');
   for (const [label, k] of [
     ['到下一次突破', '突破'],
     ['到关键剧情或危机', '剧情'],
@@ -1016,7 +991,7 @@ function after36(before) {
       : newFire || awakening)
   )
     stopAuto();
-  if (autoMode) timer36 = setTimeout(autoNext, UX.speed() > 5 ? 85 : 330);
+  if (autoMode) timer36 = setTimeout(autoNext, Math.max(85, 660 / UX.speed()));
 }
 $('goals').onclick = () => {
   const s = life.state,
@@ -1026,12 +1001,20 @@ $('goals').onclick = () => {
     el36('h4', '当前目标');
     if (s.desert && ['survey', 'decision', 'aftermath'].includes(s.desert.stage)) {
       const clues = Math.min(2, s.desert.clues || 0);
-      goalProgress(
-        '塔戈尔沙漠 · 查明火穴',
-        s.desert.stage === 'decision' || s.desert.stage === 'aftermath' ? 2 : clues,
-        2,
-        s.desert.stage === 'decision' ? '火穴已开启，等待立场抉择' : '调查线索后才能进入异火争夺',
-      );
+      if (s.desert.stage === 'aftermath')
+        section36(
+          '塔戈尔沙漠 · 调查结束',
+          s.desert.branch === 'retreat'
+            ? '已退出争夺，保留 ' + (s.desert.clues || 0) + ' 条线索，等待后续消息。'
+            : '本次争夺已结束，等待后续消息。',
+        );
+      else
+        goalProgress(
+          '塔戈尔沙漠 · 查明火穴',
+          clues,
+          2,
+          s.desert.stage === 'decision' ? '火穴已开启，等待立场抉择' : '调查线索后才能进入异火争夺',
+        );
     }
     if (s.vocation && s.chapter36 < 4)
       goalProgress('终身志业 · 历练章节', s.chapter36, 4, `声望 ${s.renown36 || 0} / 3`);
@@ -1056,7 +1039,7 @@ $('goals').onclick = () => {
       dateLabel(s) +
         '\n' +
         (entry?.slot.id === 'plan'
-          ? '本轮可安排事务。关闭面板并点击轮盘，选择修炼、游历、坊市、炼丹或寄信。'
+          ? '本轮可安排事务。关闭面板并进入场景，选择修炼、游历、坊市、炼丹或寄信。'
           : s.roundsLived < (s.planUntil || 0)
             ? '连续修炼安排尚余 ' + (s.planUntil - s.roundsLived) + ' 次，重大抉择仍会暂停。'
             : '完成当前事件后，在下一次修炼前安排事务。') +
@@ -1085,7 +1068,7 @@ $('goals').onclick = () => {
       ? `志业 ${s.renown36} / 3　已历 ${s.chapter36} / 4 章\n${s.chapter36 < 4 ? '下一章　' + v[s.chapter36] : '终章已过'}\n${v[5]}。四章历练后立功三次可直接归隐。`
       : s.chapter36 === 4
         ? '已选择精简支线，按地域与年份触发机缘。'
-        : '转动轮盘抽取出身、时代和天赋。选好修炼去处后，可再选一项终身志向。',
+        : '开启旅程，揭晓出身、时代和天赋。选好修炼去处后，可再选一项终身志向。',
   );
   if (s.rank >= 0 && !s.ended)
     section36(
@@ -1221,7 +1204,7 @@ $('collection').onclick = collection36;
 function renew36(mark = '') {
   if (
     !life.state.ended &&
-    (life.count || mode === 'spinning') &&
+    life.count &&
     !confirm('本世尚未结束。重开将覆盖当前进度，保留图鉴与历代记录。确定重开？')
   )
     return;
@@ -1360,7 +1343,7 @@ function files36() {
   open36('存档与纪事');
   section36(
     '本机自动续玩',
-    '兼容 3.6、3.7、3.8、3.9 导入，旧局沿用旧规则，重开切换到 4.0。每轮结算后保存。用相同浏览器从原路径打开可自动恢复。移动文件、清理缓存或更换设备前请导出存档。\n当前 ' +
+    '兼容 3.6 至 4.0 存档导入，旧局沿用旧规则，重开切换到 4.1。每轮结算后保存。用相同浏览器从原路径打开可自动恢复。移动文件、清理缓存或更换设备前请导出存档。\n当前 ' +
       life.count +
       ' 轮 · ' +
       $('saved').textContent,
@@ -1383,7 +1366,7 @@ function files36() {
     ]);
   section36(
     '操作提示',
-    '轻触轮盘或按空格转动。金星事件由你决定，出现成功率时再转一轮判定。自动模式会停在抉择处。\n“天下”看人物与世界变化，“机缘”看志业和材料。“轮回”可查最近八世。',
+    '轻触场景或按空格继续。由你决定行动，随机结果按原有概率揭晓。自动模式会停在抉择处。\n“天下”看人物与世界变化，“机缘”看志业和材料。“轮回”可查最近八世。',
   );
   if (book.history[0]?.ancestry)
     section36(
@@ -1437,7 +1420,6 @@ function renderVault() {
       node.onclick = action;
     };
     button(entry ? '覆盖保存' : '保存到此档', () => {
-      if (mode === 'spinning') return alert('请待转盘停稳后保存');
       if (blocked) return alert('原自动存档尚未恢复，请先导出或恢复备份');
       if (entry && !confirm('覆盖档位 ' + (index + 1) + '？')) return;
       const name = prompt('为这段人生命名', entry?.name || '第 ' + life.count + ' 轮');
@@ -1478,7 +1460,6 @@ function renderVault() {
   });
 }
 function previewLoad(text, name = '导入文件') {
-  if (mode === 'spinning') return alert('请待转盘停稳后再载入');
   stopAuto();
   try {
     const parsed = decode(text);
@@ -1536,7 +1517,6 @@ const samples = {
   expeditionChoice: '险地探宝',
 };
 function sampleMenu() {
-  if (mode === 'spinning') return;
   stopAuto();
   open36('浮生一梦 · 试玩');
   if (trial)
@@ -1568,7 +1548,7 @@ function sampleMenu() {
       UX.seen.clear();
       $('sample').textContent = '退出试玩';
       install36(sample);
-      if (life.peek().slot.choose) openChoiceModal();
+      if (entry.slot.choose || entry.slot.id === 'craft') openChoiceModal();
     };
   }
   section36(
@@ -1622,9 +1602,9 @@ try {
 }
 
 function redraw() {
-  if (!parts || !parts.length) return;
-  drawFace(baseCanvas, parts, winner >= 0 ? winner : -1);
-  if (winner >= 0) paint(life.state, entry.effect, parts[winner].label);
+  if (!life) return;
+  if (mode !== 'ready' && entry)
+    paint(life.state, entry.effect, entry.options[entry.index].option.label);
   else paint(life.state);
 }
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(redraw).observe(face);

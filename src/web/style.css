@@ -206,82 +206,98 @@ body {
   align-items: center;
   justify-content: center;
 }
+#odds {
+  position: absolute;
+  right: 8%;
+  top: 40.5%;
+  z-index: 1;
+  padding: 2cqw 3cqw;
+  background: #091a2de6;
+  color: #ffdf9e;
+  border: 1px solid #b8975d;
+  border-radius: 6px;
+  font-size: 3.5cqw;
+  cursor: pointer;
+}
+#odds[hidden] {
+  display: none;
+}
+#panelBody .craft-chance {
+  margin: 8px 0;
+  gap: 12px;
+}
 #dial {
   position: absolute;
-  display: block;
-  left: 50%;
-  top: 37.9%;
-  width: 81%;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  overflow: hidden;
+  inset: 38.8% 5% 16.5%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2cqw;
+  padding: 5cqw;
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  box-shadow:
-    0 0 0 2px #c8a668,
-    0 0 18px #b18b4844;
+  border: 1px solid #c19d62;
+  border-radius: 2cqw;
+  color: #fff3d5;
+  text-align: center;
+  background:
+    linear-gradient(transparent 16%, #06132399 48%, #071527 100%),
+    var(--scene) center/cover;
 }
-#dial[aria-disabled='true'] {
-  cursor: default;
+#dial:hover,
+#dial:focus-visible {
+  outline: 2px solid #f0cd87;
+  outline-offset: 2px;
 }
-#dial.settled-glow {
-  box-shadow:
-    0 0 0 2px #ffe09e,
-    0 0 20px #e6b85c66;
+#sceneTitle {
+  font-size: 5.4cqw;
+  letter-spacing: 0.09em;
+  text-shadow: 0 2px 5px #050e18;
 }
-#rotor,
-.wheel-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: block;
+#sceneHint {
+  font-size: 3.4cqw;
+  line-height: 1.5;
+  color: #e4e9ec;
+  max-height: 15.3cqw;
+  overflow: auto;
 }
-#hub {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 24.8%;
-  height: 24.8%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f7dfa9, #cfa763);
-  box-shadow: 0 2px 10px #00000077;
-  pointer-events: none;
-}
-#hub::before {
-  content: '';
-  position: absolute;
-  left: 29%;
-  top: -9.1%;
-  width: 42%;
-  height: 20%;
-  background: #f5da9f;
-  clip-path: polygon(
-    0 100%,
-    14% 78%,
-    31% 43%,
-    43% 15%,
-    48% 8%,
-    52% 8%,
-    57% 15%,
-    69% 43%,
-    86% 78%,
-    100% 100%
-  );
-}
-#hub::after {
-  content: '转';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #322312;
-  font-size: 6.8cqw;
+#sceneAction,
+#choiceList .open-furnace {
+  background: linear-gradient(100deg, #d5ae6f, #ffe0a5);
+  color: #211d19;
   font-weight: 700;
+  padding: 2.6cqw 8cqw;
+  border-radius: 6px;
+  font-size: 3.8cqw;
+}
+#choiceList .open-furnace {
+  padding: 12px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.craft-tip,
+.craft-stats {
+  text-align: center;
+  color: #b2d4d0;
+  font-size: 13px;
+}
+.craft-chance {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  font-size: 14px;
+  background: linear-gradient(90deg, #285450 var(--chance), #1a2937 var(--chance));
+  border-radius: 5px;
+}
+.craft-chance strong,
+.balance {
+  color: #ffdc99;
+}
+.balance {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
 }
 #story {
   top: 85.3%;
@@ -669,12 +685,6 @@ header small {
   background-image:
     radial-gradient(ellipse at 70% 65%, #27435988, transparent 65%), linear-gradient(#1a293a, #101a28);
   border-color: #786644;
-}
-#hub {
-  box-shadow:
-    0 0 0 4px #19212e,
-    0 0 0 5px #bea16d,
-    0 5px 18px #10182799;
 }
 #panelBody h4 {
   font-size: 14px;

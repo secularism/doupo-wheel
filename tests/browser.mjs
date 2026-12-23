@@ -132,27 +132,32 @@ try {
   await page.locator('.valley').waitFor();
   await page.locator('.valley').press('ArrowRight');
   await page.getByText('前方山势陡峭，请绕行').waitFor();
+  const mapState = async () => Life.restore((await saved()).life);
+  assert.equal(await page.locator('.sideQuest').count(), 3);
+  const start = await mapState();
   await page.locator('.sideQuest').first().click();
   await page.locator('.valley').press('Enter');
+  await page.getByText('帮忙捞起药箱', { exact: true }).waitFor();
+  assert.equal((await mapState()).count, start.count + 1);
+  assert.equal((await mapState()).peek().slot.id, 'roadEvent');
   await page.reload();
-  for (let i = 0; i < 3 && (await page.locator('.valley').count()) === 0; i++) {
-    await page.click('#dial');
-    await page.waitForSelector('#dial[aria-disabled=false]');
-  }
+  await page.click('#dial');
+  await page.getByText('帮忙捞起药箱', { exact: true }).click();
   await page.locator('.valley').waitFor();
-  assert.ok((await page.locator('.sideQuest').count()) >= 2);
+  assert.equal((await mapState()).count, start.count + 2);
+  assert.equal((await mapState()).state.herbs, start.state.herbs + 2);
+  await page.reload();
+  await page.click('#dial');
+  assert.equal(await page.locator('.sideQuest').count(), 2);
   await page.locator('.landmark').first().click();
   await shot('map');
   await page.locator('.valley').press('Enter');
-  if (await page.locator('#choiceModal:not([hidden])').count())
-    await page.locator('#choiceList .choice-btn').first().click();
-  await page.waitForSelector('#dial[aria-disabled=false]');
-  const mapRun = Life.restore((await saved()).life);
+  const mapRun = await mapState();
   assert.deepEqual(mapRun.state.visited, ['药谷']);
   assert.equal(mapRun.peek().slot.id, 'trailRoll');
-  if (await page.locator('#choiceModal:not([hidden])').count())
-    await page.locator('#choiceList .choice-btn').first().click();
-  await page.waitForSelector('#dial[aria-disabled=false]');
+  mapRun.commit();
+  await page.click('#dial');
+  assert.deepEqual((await mapState()).trace, mapRun.trace);
   await page.click('#ties');
   await page.getByText('故人行迹 · 年度推演').waitFor();
   await shot('world');
@@ -233,7 +238,7 @@ try {
   assert.match(await page.textContent('#topic'), /天府急令/);
   await offlineTest(browser);
   assert.deepEqual(errors, []);
-  console.log('Edge OK: keyboard, spin, save, auto, panels, mobile, legacy, restart');
+  console.log('Edge OK: keyboard, direct actions, save, auto, panels, mobile, legacy, restart');
 } finally {
   await browser.close();
 }
