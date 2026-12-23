@@ -30,6 +30,16 @@ try {
   await page.screenshot({ path: 'test-results/planning-phone.png' });
   await travel.click();
   assert.match(await page.locator('#answer').textContent(), /山河游历/);
+  await page.locator('.valley canvas').waitFor();
+  assert.match(await page.locator('.travel-info').innerText(), /防御.*灵草.*商金/);
+  await page.screenshot({ path: 'test-results/react-map-phone.png' });
+  await page.click('#closeChoice');
+  assert.equal(await page.locator('.valley canvas').count(), 0);
+  await page.click('#dial');
+  await page.locator('.valley canvas').waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'test-results/react-map-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.valley').waitFor();
   await page.waitForSelector('#dial[aria-disabled=false]');
   const saved = await page.evaluate((key) => localStorage.getItem(key), CURRENT_SAVE_KEY);
@@ -107,6 +117,17 @@ try {
   assert.deepEqual((await run()).trace, expected.trace);
   assert.equal((await run()).state.herbs, herbs - 1);
   assert.equal((await run()).state.elixirs, expected.state.elixirs);
+  await restore(saved);
+  await page.locator('.valley canvas').waitFor();
+  await page.click('#closeChoice');
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.click('#dial');
+  await page.locator('.valley svg').waitFor();
+  await page.locator('.landmark').first().click();
+  await page.locator('.valley').press('Enter');
+  assert.deepEqual((await run()).trace, explored.run.trace);
   assert.deepEqual(errors, []);
   console.log(
     'Planning Edge OK: active action, 20-day cost, reload, keyboard map confirmation, saved exploration, market, pupil, craft replay',

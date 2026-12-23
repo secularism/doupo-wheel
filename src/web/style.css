@@ -961,7 +961,8 @@ header small {
 .valley:before {
   display: none;
 }
-.valley svg {
+.valley svg,
+.valley canvas {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -1036,4 +1037,30 @@ header small {
   .valley .walker {
     transition: none;
   }
+}
+
+.choice-root {
+  display: contents;
+}
+.travel-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 8px 2px;
+  color: #e8ce99;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.travel-info span {
+  color: #b6d4cd;
+  font-variant-numeric: tabular-nums;
+}
+.valley .landmark.visited {
+  color: #ace2c6;
+  border-color: #82b698;
+}
+.valley .landmark:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
 }

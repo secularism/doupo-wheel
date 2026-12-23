@@ -1,7 +1,7 @@
 import { desertSites, desertRoads, desertSite, desertRoadCells } from '../data/desert-atlas.js';
 
 export function drawDesertScene(list, entry, actor) {
-  const actions = [...list.children],
+  const actions = list.querySelectorAll('.choice-btn'),
     d = actor.desert;
   const section = document.createElement('section');
   section.className = 'desert-scene';

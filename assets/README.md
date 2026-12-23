@@ -5,7 +5,7 @@
 | scenes/central.svg、dark.svg、desert.svg、realm.svg、upper.svg、wild.svg | 网页六地背景，见 src/web/landscapes.js | 46e9fdb 入库 | 作者与原始授权待核实 |
 | models/cauldron.json | src/render/cauldron.ts 生成药鼎，网页绘制与 OBJ 导出共用 | 46e9fdb 入库 | 作者与原始授权待核实 |
 | src/mobile/icon-192.png、icon-512.png | PWA 图标 | 仓库历史文件 | 作者与原始授权待核实 |
-| docs/screenshots/*.png | README 游戏画面 | bc8b10b 入库，项目运行截图 | 沿用画面中素材的权利限制 |
+| docs/screenshots/*.png | README 游戏画面 | 项目运行截图，react-map 两张为 Edge 桌面及手机视口 | 沿用画面中素材的权利限制 |
 
 路径以 assets 为起点，src 和 docs 从仓库根目录起算。Git 首次提交只能证明入库历史。对外发布前另行确认原作、文字、人物、素材的改编与分发许可。未经确认不自行添加授权声明。
 

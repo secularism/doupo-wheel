@@ -11,6 +11,12 @@
 - render/cauldron.ts 根据药鼎截面生成网格与材质，Web 负责 Canvas 投影和交互。运行 npm run model:export 生成 dist/models/cauldron.obj 与同名 MTL，保存在同一目录，Blender 导入 Wavefront OBJ 时使用 Y 向上。导出为静态网格，不含动画、贴图或碰撞体。
 - 当前版本号在 engine/revision.ts。engine/session-rules.js 登记 rev40 起的单局版本，platform/save.js 另外加载 rev36–39 的网页版旧规则。更新时保留原版快照及映射，更新章节名和夹具。
 
+## 网页迁移范围
+
+app.js 将现有选项和状态转换为展示数据，choices.tsx 使用 React 管理普通选项、路途、位置与人物摘要，确认时继续调用原 choose 回调。关闭或切换回合时卸载组件，清除计时器，销毁 PixiJS 场景。valley.ts 通过 CanvasRenderer 按需绘制地图，初始化不可用时使用 terrain.ts 的 SVG。寻路规则仍由 engine/routes.js 提供。浏览器测试见 tests/planning-browser.mjs。
+
+战斗、沙漠、药鼎、存档面板和主页面仍有独立的原生界面代码。此次不迁移小程序，也未切换 Android 容器。
+
 ## 调用路径与边界
 
 网页 app.js 目前直接操作 Life。小程序经 Session.view 和 advance 获取可序列化的视图并提交轮次。Life 按种子和选择记录回放，run.js 负责故事顺序，effects.js 结算选项，platform/save.js 选择规则版本，vault.js 管理网页档位。网页和小程序尚未完全统一客户端接口。

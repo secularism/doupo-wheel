@@ -5,7 +5,8 @@ import { houseReport } from '../story/school.js';
 import { lineageOf, inscription } from '../engine/heritage.js';
 import { showVessel } from './vessel.js';
 import { worldReport } from '../engine/world.js';
-import { drawMap } from './map.js';
+import { mountChoices, clearChoices } from './choices.tsx';
+import { sites,detours } from '../story/explore.js';
 import { drawDesertScene } from './desert-scene.js';
 import { drawCombatScene } from './combat-scene.js';
 import { landscapes, atlas } from './landscapes.js';
@@ -368,6 +369,7 @@ const UX = (() => {
   function closeModal(id) {
     if (!$(id).hidden) {
       $(id).hidden = true;
+      if (id === 'choiceModal') clearChoices();
       face.focus();
     }
   }
@@ -488,6 +490,7 @@ function openChoiceModal(combatTransition = null) {
   const list = byId('choiceList');
   byId('choiceTitle').textContent = entry.slot.title;
   byId('choiceWhy').textContent = entry.slot.why || '做出你的命运抉择：';
+  clearChoices();
   list.innerHTML = '';
   if (entry.slot.id === 'camp' && life.state.pill && life.state.herbs) showVessel(list, life.state);
   const combat = entry.slot.scene?.type === 'combat';
@@ -516,39 +519,36 @@ function openChoiceModal(combatTransition = null) {
     return;
   }
   if (combat) drawCombatScene(list, entry, life.state, combatTransition, choose);
-  else
-    entry.options.forEach(({ option }, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'choice-btn';
-      let fx = '';
-      fx = WheelLife.preview(life.state, option);
-      const strong = document.createElement('strong');
-      strong.textContent = option.label;
-      const small = document.createElement('small');
-      small.textContent =
-        [...new Set([option.desc, fx].filter(Boolean).flatMap((text) => text.split(' · ')))].join(
-          ' · ',
-        ) || '点击选择';
-      btn.appendChild(strong);
-      btn.appendChild(small);
-      const meta = /^(bazaar|letter|den|postBridge)/.test(entry.slot.id) ? [] : actionMeta(option);
-      if (meta.length) {
-        const detail = document.createElement('span');
-        detail.className = 'choice-meta';
-        detail.textContent = meta.join('　');
-        btn.appendChild(detail);
-      }
-      if (entry.slot.id === 'bazaar')
-        el36(
-          'span',
-          '交易后余 ' + (life.state.silver + (option.f.d?.silver || 0)) + ' 商金',
-          btn,
-        ).className = 'balance';
-      btn.onclick = () => choose(idx);
-      list.appendChild(btn);
-    });
-  if (entry.slot.id === 'explore' && revision(life) >= 40) drawMap(list, entry, life.state);
+  else {
+    const actor = life.state;
+    const rows = entry.options.map(({ option }) => ({
+      label: option.label,
+      description:
+        [
+          ...new Set(
+            [option.desc, WheelLife.preview(actor, option)]
+              .filter(Boolean)
+              .flatMap((text) => text.split(' · ')),
+          ),
+        ].join(' · ') || '点击选择',
+      meta: /^(bazaar|letter|den|postBridge)/.test(entry.slot.id) ? [] : actionMeta(option),
+      balance: entry.slot.id === 'bazaar' ? actor.silver + (option.f.d?.silver || 0) : undefined,
+    }));
+    const map =
+      entry.slot.id === 'explore' && revision(life) >= 40
+        ? {
+            start: entry.slot.start,
+            points: [...sites, ...detours.filter((d) => !actor.discoveries?.includes(d.name))].map(
+              (p, i) => ({ ...p, side: i >= sites.length, visited: actor.visited?.includes(p.name) }),
+            ),
+            identity: byId('ident').textContent,
+            silver: actor.silver,
+            herbs: actor.herbs,
+            armor: actor.armor,
+          }
+        : undefined;
+    mountChoices(list, { rows, map, choose });
+  }
   if (entry.slot.scene?.type === 'desert') drawDesertScene(list, entry, life.state);
   UX.openModal('choiceModal');
   if (entry.slot.scene?.type === 'combat') list.querySelector('.combat-board').focus();

@@ -16,6 +16,7 @@ export async function render() {
     build({
       entryPoints: ['src/web/app.js'],
       write: false,
+      metafile: true,
       define: { SAMPLE_DATA: JSON.stringify(demos) },
       bundle: true,
       format: 'iife',
@@ -26,7 +27,26 @@ export async function render() {
       legalComments: 'none',
     }),
   ]);
+  // 离线单文件也保留实际打包依赖的许可文本。
+  const packages = new Set(
+    Object.keys(script.metafile.inputs)
+      .map((file) => file.match(/^node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0])
+      .filter(Boolean),
+  );
+  const notices = await Promise.all(
+    [...packages].sort().map(async (dir) => {
+      const license = await read(dir + '/LICENSE').catch(() => read(dir + '/LICENSE.md'));
+      return dir.slice('node_modules/'.length) + '\n' + license;
+    }),
+  );
   return template
+    .replace(
+      '</body>',
+      () =>
+        '<script type="text/plain" id="third-party-licenses">' +
+        notices.join('\n\n').replace(/<\/script/gi, '<\\/script') +
+        '</script></body>',
+    )
     .replace('/*STYLE*/', () => css)
     .replace('/*GAME*/', () => script.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'));
 }

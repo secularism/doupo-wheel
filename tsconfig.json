@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "strict": true,
+    "jsx": "react-jsx",
     "resolveJsonModule": true,
     "noEmit": true,
     "target": "ES2022",
@@ -10,9 +11,5 @@
     "checkJs": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": [
-    "src/**/*.ts",
-    "src/engine/calendar.js",
-    "src/data/samples.js"
-  ]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/engine/calendar.js", "src/data/samples.js"]
 }

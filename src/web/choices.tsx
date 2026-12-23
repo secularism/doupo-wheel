@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { cell, route } from '../engine/routes.js';
+import { xy, fallback } from './terrain.ts';
+import { createValley } from './valley.ts';
+
+type Point = { x: number; y: number };
+type Travel = {
+  start: Point;
+  points: (Point & { name: string; side: boolean; visited?: boolean; hint: string })[];
+  identity: string;
+  silver: number;
+  herbs: number;
+  armor: number;
+};
+type Props = {
+  rows: { label: string; description: string; meta: string[]; balance?: number }[];
+  map?: Travel;
+  choose: (index: number) => void;
+};
+const position = (i: number) => ({ left: xy(i)[0] / 3.6 + '%', top: xy(i)[1] / 2.6 + '%' });
+const directions: Record<string, number[]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+function Terrain({ path, current, here }: { path: number[]; current: number; here: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<Awaited<ReturnType<typeof createValley>>>();
+  useEffect(() => {
+    let active = true;
+    let cleanup: (() => void) | undefined;
+    createValley()
+      .then((scene) => {
+        if (!active) {
+          scene.dispose();
+          return;
+        }
+        cleanup = scene.dispose;
+        host.current!.append(scene.canvas);
+        setView(scene);
+      })
+      .catch(() => {
+        /* 无画布支持时保留矢量地图。 */
+      });
+    return () => {
+      active = false;
+      cleanup?.();
+    };
+  }, []);
+  useEffect(() => {
+    view?.draw(path, current, here);
+  }, [view, path, current, here]);
+  return (
+    <>
+      <div aria-hidden="true" ref={host} style={{ pointerEvents: 'none' }} />
+      {!view && (
+        <>
+          <div
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{
+              __html: fallback().replace(
+                '<polyline ',
+                '<polyline points="' + path.map(xy).join(' ') + '" ',
+              ),
+            }}
+          />
+          <span className="walker" style={position(current)}>
+            ◆
+          </span>
+        </>
+      )}
+    </>
+  );
+}
+
+function Choices({ map, rows, choose }: Props) {
+  const [current, setCurrent] = useState(map ? cell(map.start.x, map.start.y) : 0);
+  const [path, setPath] = useState<number[]>([]);
+  const [message, setMessage] = useState('');
+  const timer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+  const here = map?.points.findIndex((p) => cell(p.x, p.y) === current) ?? -1;
+  function go(x: number, y: number, confirm = false) {
+    if (timer.current !== null || x < 0 || x >= 9 || y < 0 || y >= 5) return;
+    const goal = cell(x, y);
+    if (goal === current && confirm && here >= 0) return choose(here);
+    const steps = route(current, goal);
+    if (!steps.length) {
+      setMessage('前方山势陡峭，请绕行');
+      return;
+    }
+    setPath(steps);
+    let i = matchMedia('(prefers-reduced-motion: reduce)').matches ? steps.length - 1 : 1;
+    function next() {
+      setCurrent(steps[Math.min(i, steps.length - 1)]);
+      if (++i >= steps.length) {
+        timer.current = null;
+        setMessage('');
+        return;
+      }
+      setMessage('行进中 · ' + (steps.length - i) + ' 步');
+      timer.current = window.setTimeout(next, 125);
+    }
+    next();
+  }
+  return (
+    <>
+      {map && (
+        <>
+          <div className="travel-info">
+            <strong>{map.identity}</strong>
+            <span>
+              防御 {map.armor ?? 0}　灵草 {map.herbs ?? 0}　商金 {map.silver ?? 0}
+            </span>
+          </div>
+          <div
+            className="valley"
+            tabIndex={0}
+            aria-label="山河图，方向键移动，回车探访"
+            onClick={(e) => {
+              if (e.target !== e.currentTarget) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              go(
+                Math.floor(((e.clientX - r.left) * 9) / r.width),
+                Math.floor(((e.clientY - r.top) * 5) / r.height),
+              );
+            }}
+            onKeyDown={(e) => {
+              const d = directions[e.key];
+              if (d) {
+                e.preventDefault();
+                e.currentTarget.focus();
+                go((current % 9) + d[0], Math.floor(current / 9) + d[1]);
+              } else if (
+                e.key === 'Enter' &&
+                e.target === e.currentTarget &&
+                timer.current === null &&
+                here >= 0
+              ) {
+                e.preventDefault();
+                choose(here);
+              }
+            }}
+          >
+            <Terrain path={path} current={current} here={here >= 0} />
+            {map.points.map((p, i) => (
+              <button
+                type="button"
+                key={p.name}
+                title={p.hint}
+                style={position(cell(p.x, p.y))}
+                className={
+                  'landmark' +
+                  (p.side ? ' sideQuest' : '') +
+                  (p.visited ? ' visited' : '') +
+                  (here === i ? ' here' : '')
+                }
+                onClick={() => go(p.x, p.y, true)}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+          <div className="routeHint" aria-live="polite">
+            {message ||
+              (here < 0
+                ? '点击地名自动寻路 · 山峰不可通行'
+                : '抵达' + map.points[here].name + ' · 再点地名或按回车探访')}
+          </div>
+        </>
+      )}
+      {rows.map((row, i) => (
+        <button
+          key={i}
+          type="button"
+          className={'choice-btn' + (here === i ? ' arrived' : '')}
+          onClick={() => choose(i)}
+        >
+          <strong>{row.label}</strong>
+          <small>{row.description}</small>
+          {row.meta.length > 0 && <span className="choice-meta">{row.meta.join('　')}</span>}
+          {row.balance !== undefined && <span className="balance">交易后余 {row.balance} 商金</span>}
+        </button>
+      ))}
+    </>
+  );
+}
+let root: Root | undefined;
+export function clearChoices() {
+  root?.unmount();
+  root = undefined;
+}
+export function mountChoices(list: HTMLElement, props: Props) {
+  const host = document.createElement('div');
+  host.className = 'choice-root';
+  list.append(host);
+  const instance = createRoot(host);
+  root = instance;
+  flushSync(() => instance.render(<Choices {...props} />));
+}

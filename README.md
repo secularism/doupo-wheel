@@ -65,6 +65,12 @@
 
 结局评分只用于回顾。修为根基最多 45 分、志业完成 20 分、因果与传承 20 分、逆境取舍 10 分、超凡入帝 5 分。遇险陨落可能扣分。具体见[寿限规则](src/engine/longevity.js)和[评分公式](src/engine/ending.js)。
 
+## 网页探索场景
+
+从顶部「试玩」进入「山河游历」，点地名寻路，再点一次确认，或用方向键与回车。地图上方显示当前身份、境界与资源。[手机预览](docs/screenshots/react-map-phone.png) · [桌面预览](docs/screenshots/react-map-desktop.png)
+
+本阶段将通用选择列表和游历面板迁至 React 19 + TypeScript，PixiJS 8 负责山河图。主界面、沙漠和战斗等仍保留原有实现。依赖随构建内嵌，游玩时无需联网。
+
 ## 从源码启动
 
 建议使用 Node.js 24 和 npm。直接运行 TypeScript 源码需要支持类型擦除的 Node 版本，最低 22.18.0。在仓库根目录运行以下命令。
