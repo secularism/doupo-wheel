@@ -5,6 +5,7 @@ export type CausalityState = {
   desert?: { promise?: boolean; pact?: boolean; owner?: string };
   academy?: { bossDefeated?: boolean; sealHeld?: boolean; panmenAlly?: boolean };
   jiama?: { yunAlly?: unknown; xiaoGuard?: unknown; bossDefeated?: boolean };
+  beastRealm?: { dragonPact?: unknown; bossDefeated?: boolean };
 };
 
 export type CausalityHook = {
@@ -18,7 +19,8 @@ export type CausalityHook = {
     | 'academySeal'
     | 'academyPanmen'
     | 'jiamaYunAlly'
-    | 'jiamaXiaoGuard';
+    | 'jiamaXiaoGuard'
+    | 'beastDragonPact';
   bonus: number;
   note: string;
 };
@@ -180,7 +182,10 @@ export const episodeSpecs: EpisodeSpec[] = [
         person: '紫妍',
         reward: { ward: 1 },
         change: { dragonFavor: true },
-        causality: [{ flag: 'dragonFavor', bonus: 15, note: '龙族旧交' }],
+        causality: [
+          { flag: 'dragonFavor', bonus: 15, note: '龙族旧交' },
+          { flag: 'beastDragonPact', bonus: 14, note: '古龙盟约' },
+        ],
       },
       { label: '赴妖凰祖冢探秘', person: '天妖凰族', reward: { power: 1 } },
     ],
@@ -265,7 +270,9 @@ export function evaluateCausality(
                       ? Boolean(s.academy?.panmenAlly)
                       : hook.flag === 'jiamaYunAlly'
                         ? Boolean(s.jiama?.yunAlly)
-                        : Boolean(s.jiama?.xiaoGuard);
+                        : hook.flag === 'jiamaXiaoGuard'
+                          ? Boolean(s.jiama?.xiaoGuard)
+                          : Boolean(s.beastRealm?.dragonPact);
     if (matched) {
       bonus += hook.bonus;
       notes.push(`${hook.note}+${hook.bonus}%`);

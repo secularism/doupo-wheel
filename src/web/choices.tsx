@@ -8,6 +8,7 @@ import { CombatPanel, type CombatTransition } from './combat-panel.tsx';
 import { DesertPanel } from './desert-panel.tsx';
 import { RegionPanel } from './region-panel.tsx';
 import { jiamaRoadCells, jiamaRoads, jiamaSite, jiamaSites } from '../data/jiama-atlas.ts';
+import { beastRoadCells, beastRoads, beastSite, beastSites } from '../data/beast-atlas.ts';
 import { OddsList } from './panels.tsx';
 import { fallback, xy } from './terrain.ts';
 import { createValley } from './valley.ts';
@@ -178,6 +179,25 @@ function Choices({
             currentNode={cur}
             visited={j.visited || []}
             destKey="jiamaTo"
+            entry={entry}
+            choose={choose}
+          />
+        );
+      })()}
+      {entry.slot.scene?.type === 'region' && entry.slot.scene.theme === 'beast' && (() => {
+        const b = actor.beastRealm!;
+        const cur = b.node || 'border';
+        return (
+          <RegionPanel
+            theme="beast"
+            regionName="兽域·龙凰遗迹"
+            statusLine={`兽域·遗迹 · ${beastSite(cur)!.name}　威压${b.energy ?? 0}　护持${b.ward ?? 0}　线索${b.clues}　行程${b.moves ?? 0}/12`}
+            sites={beastSites}
+            roads={beastRoads}
+            roadCells={(a, c) => beastRoadCells(a as never, c as never)}
+            currentNode={cur}
+            visited={b.visited || []}
+            destKey="beastTo"
             entry={entry}
             choose={choose}
           />

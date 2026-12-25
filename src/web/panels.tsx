@@ -243,6 +243,19 @@ export function GoalsPanel({
                 }
               />
             ))}
+          {s.beastRealm &&
+            (s.beastRealm.stage === 'complete' ? (
+              <Section title="兽域 · 龙凰遗迹已结">
+                {`结局：${s.beastRealm.branch || '已离开'}${s.beastRealm.bossDefeated ? ' · 已击败妖凰圣子' : ''}`}
+              </Section>
+            ) : (
+              <GoalProgress
+                title="兽域 · 龙凰遗迹"
+                value={Math.min(2, s.beastRealm.clues || 0)}
+                max={2}
+                detail={s.beastRealm.bossDefeated ? '圣子已退，可定夺造化' : '收集线索并赴造化圣殿决战'}
+              />
+            ))}
           {s.jiama &&
             (s.jiama.stage === 'complete' ? (
               <Section title="加玛 · 云岚圣山已结">
@@ -409,6 +422,11 @@ export function TiesPanel({
   return (
     <>
       {s.oldSect && <Section title="旧门宗谱">{houseReport(s.oldSect)}</Section>}
+      {s.beastRealm && (
+        <Section title="遗迹因果">
+          {[s.beastRealm.dragonPact ? '古龙盟约已结' : '', s.beastRealm.palmInsight ? '造化掌意' : '', s.beastRealm.bossDefeated ? '击败妖凰圣子' : '', s.beastRealm.stage === 'complete' ? '造化已定' : '探索中'].filter(Boolean).join(' · ')}
+        </Section>
+      )}
       {s.jiama && (
         <Section title="云岚因果">
           {[s.jiama.yunAlly ? '云韵善缘已结' : '', s.jiama.xiaoGuard ? '护佑萧家' : '', s.jiama.bossDefeated ? '击败云山' : '', s.jiama.stage === 'complete' ? '圣山已定' : '探索中'].filter(Boolean).join(' · ')}

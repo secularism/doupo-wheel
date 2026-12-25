@@ -7,6 +7,7 @@ import { WheelLife as v43 } from '../compat/v43.js';
 import { WheelLife as v46 } from '../compat/v46.js';
 import { WheelLife as v47 } from '../compat/v47.js';
 import { WheelLife as v48 } from '../compat/v48.js';
+import { WheelLife as v49 } from '../compat/v49.js';
 import { WheelLife as v45 } from '../compat/v45.js';
 import { WheelLife as v44 } from '../compat/v44.js';
 import { CURRENT_REVISION } from './revision.ts';
@@ -22,5 +23,6 @@ export const sessionRules = new Map<number, RulesModule>([
   [46, v46],
   [47, v47],
   [48, v48],
+  [49, v49],
   [CURRENT_REVISION, WheelLife],
 ]);

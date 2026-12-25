@@ -15,6 +15,8 @@ wanted.delete('academySurvey');
 wanted.delete('academyCombat');
 wanted.delete('jiamaSurvey');
 wanted.delete('jiamaCombat');
+wanted.delete('beastSurvey');
+wanted.delete('beastCombat');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')
@@ -84,7 +86,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama'].includes(x.option.f.next)).length,
+                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama', 'beastRealm'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
@@ -190,6 +192,47 @@ const jiamaCombatText = encode(jiamaFight, { lives: 0, points: 0, history: [], m
 assert.deepEqual(decode(jiamaCombatText).run.state, jiamaFight.state);
 await writeFile('dist/demos/jiamaCombat.json', jiamaCombatText);
 console.log('jiamaCombat', jiamaFight.seed, jiamaFight.count, jiamaFight.peek().slot.title);
+
+// 生成兽域·龙凰遗迹地图与造化圣殿战试玩存档。
+let beastDemo = null;
+for (let seed = 1; seed <= 300 && !beastDemo; seed++) {
+  const l = new Life(seed);
+  while (!l.state.ended && l.count < 160) {
+    const p = l.peek();
+    if (p.slot.id === 'plan' && p.options.some((o) => o.option.f.next === 'beastRealm')) {
+      l.choose(p.options.findIndex((o) => o.option.f.next === 'beastRealm'));
+      l.commit();
+      if (l.peek()?.slot.id === 'beastSurvey') { beastDemo = l; break; }
+    }
+    if (p.slot.choose) {
+      const m = p.options.findIndex((o) => o.option.label.includes('原著同期'));
+      l.choose(p.slot.id === 'mode' && m >= 0 ? m : 0);
+    }
+    l.commit();
+  }
+}
+if (!beastDemo) throw new Error('Could not generate beastSurvey demo');
+const beastText = encode(beastDemo, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(beastText).run.state, beastDemo.state);
+await writeFile('dist/demos/beastSurvey.json', beastText);
+console.log('beastSurvey', beastDemo.seed, beastDemo.count, beastDemo.peek().slot.title);
+
+const beastFight = Life.restore(beastDemo.pack());
+for (const target of ['bone', 'sanctum']) {
+  const p = beastFight.peek();
+  if (p?.slot.id !== 'beastSurvey') break;
+  const idx = p.options.findIndex((o) => o.option.f.beastTo === target);
+  if (idx < 0) throw new Error('Missing beast route to ' + target);
+  beastFight.choose(idx);
+  beastFight.commit();
+}
+beastFight.choose(beastFight.peek().options.findIndex((o) => o.option.f.startRegionGuard));
+beastFight.commit();
+assert.equal(beastFight.peek().slot.id, 'beastCombat');
+const beastCombatText = encode(beastFight, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(beastCombatText).run.state, beastFight.state);
+await writeFile('dist/demos/beastCombat.json', beastCombatText);
+console.log('beastCombat', beastFight.seed, beastFight.count, beastFight.peek().slot.title);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

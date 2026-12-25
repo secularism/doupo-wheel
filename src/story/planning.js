@@ -8,6 +8,7 @@ import { itinerary, visit, localPeople, routeOptions } from './itinerary.js';
 import { desertQuest } from './desert.js';
 import { academyQuest } from './academy.js';
 import { jiamaQuest } from './jiama.js';
+import { beastQuest } from './beast-realm.js';
 import { expedition } from './expedition.js';
 
 import { den, denAction } from './den.js';
@@ -91,6 +92,14 @@ export function planningOptions(s) {
         1,
         '进入加玛帝国可探索区域地图，登云岚之巅迎战云山',
       ),
+    !s.beastRealm &&
+      (s.region === '兽域' || (s.year != null && s.year >= 5 && s.year <= 16) || s.rank >= 3) &&
+      o(
+        '探寻龙凰遗迹',
+        { next: 'beastRealm' },
+        1,
+        '进入兽域远古遗迹地图，赴造化圣殿挑战天妖凰圣子与古兽',
+      ),
   ].filter(Boolean);
 }
 
@@ -118,6 +127,7 @@ export function* planning(s, parent) {
   if (action.f.next === 'desert') yield* desertQuest(s, anchor);
   if (action.f.next === 'academy') yield* academyQuest(s, anchor);
   if (action.f.next === 'jiama') yield* jiamaQuest(s, anchor);
+  if (action.f.next === 'beastRealm') yield* beastQuest(s, anchor);
   if (action.f.next === 'itinerary') yield* itinerary(s, anchor);
   if (action.f.next === 'visit') yield* visit(s, anchor);
   if (action.f.next === 'letter') {
