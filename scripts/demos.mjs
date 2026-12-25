@@ -19,6 +19,8 @@ wanted.delete('beastSurvey');
 wanted.delete('beastCombat');
 wanted.delete('centralSurvey');
 wanted.delete('centralCombat');
+wanted.delete('upperSurvey');
+wanted.delete('upperCombat');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')
@@ -88,7 +90,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama', 'beastRealm', 'central'].includes(x.option.f.next)).length,
+                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama', 'beastRealm', 'central', 'upperRealm'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
@@ -276,6 +278,47 @@ const centralCombatText = encode(centralFight, { lives: 0, points: 0, history: [
 assert.deepEqual(decode(centralCombatText).run.state, centralFight.state);
 await writeFile('dist/demos/centralCombat.json', centralCombatText);
 console.log('centralCombat', centralFight.seed, centralFight.count, centralFight.peek().slot.title);
+
+// 生成大千世界·大千天域地图与天邪王座决战试玩存档。
+let upperDemo = null;
+for (let seed = 1; seed <= 400 && !upperDemo; seed++) {
+  const l = new Life(seed);
+  while (!l.state.ended && l.count < 240) {
+    const p = l.peek();
+    if (p.slot.id === 'plan' && p.options.some((o) => o.option.f.next === 'upperRealm')) {
+      l.choose(p.options.findIndex((o) => o.option.f.next === 'upperRealm'));
+      l.commit();
+      if (l.peek()?.slot.id === 'upperSurvey') { upperDemo = l; break; }
+    }
+    if (p.slot.choose) {
+      const m = p.options.findIndex((o) => o.option.label.includes('原著同期'));
+      l.choose(p.slot.id === 'mode' && m >= 0 ? m : 0);
+    }
+    l.commit();
+  }
+}
+if (!upperDemo) throw new Error('Could not generate upperSurvey demo');
+const upperText = encode(upperDemo, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(upperText).run.state, upperDemo.state);
+await writeFile('dist/demos/upperSurvey.json', upperText);
+console.log('upperSurvey', upperDemo.seed, upperDemo.count, upperDemo.peek().slot.title);
+
+const upperFight = Life.restore(upperDemo.pack());
+for (const target of ['greatHall', 'evilThrone']) {
+  const p = upperFight.peek();
+  if (p?.slot.id !== 'upperSurvey') break;
+  const idx = p.options.findIndex((o) => o.option.f.upperTo === target);
+  if (idx < 0) throw new Error('Missing upper route to ' + target);
+  upperFight.choose(idx);
+  upperFight.commit();
+}
+upperFight.choose(upperFight.peek().options.findIndex((o) => o.option.f.startRegionGuard));
+upperFight.commit();
+assert.equal(upperFight.peek().slot.id, 'upperCombat');
+const upperCombatText = encode(upperFight, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(upperCombatText).run.state, upperFight.state);
+await writeFile('dist/demos/upperCombat.json', upperCombatText);
+console.log('upperCombat', upperFight.seed, upperFight.count, upperFight.peek().slot.title);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

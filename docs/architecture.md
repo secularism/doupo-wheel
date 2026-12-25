@@ -23,12 +23,13 @@
 - `web/battlefield.ts` & `web/combat-panel.tsx`：PixiJS 8 按需绘制战场地形、单位与 280ms 过渡特效（剑气、斗气冲击波、闪避残影、调息光环、蓄力预警）；SVG 保留预警脉冲与飘字，Canvas 不可用时自动降级。
 - `web/desert-map.ts` & `web/desert-panel.tsx`：PixiJS 8 按需绘制塔戈尔沙漠地形、沙丘、绿洲、道路与高亮预览路线，相邻可达节点高亮显示，Canvas 不可用时自动降级 SVG。
 - `web/academy-map.ts` & `web/academy-panel.tsx`：4.2 新增迦南学院内院 · 天焚炼气塔 PixiJS 8 探索地图（8 地标、火能与心炎抗性资源、SVG 降级）。
-- `engine/skirmish.ts` & `web/battlefield.ts`：4.2 支持多敌人协同 AI、精英单位与 `canyon`/`magma` 双地形，新增 `flame`（异火莲华 AOE）与 `guard`（斗气护铠减伤反震）动作；`b.enemy` 保持同步指向首个存活敌人以兼容单敌旧测试。
-- `data/episodes.ts`：11 个原著支线年份已配置化为强类型 `EpisodeSpec`，内置沙漠/内院跨事件 `causality` 钩子。
-- 当前规则版本为 `rev48`（`4.2 · 焚天内院`），已冻结 `src/compat/v47.js` 与 `tests/fixtures/v47.json`，保证 `v36`–`v47` 旧存档回放不变。
+- `web/region-map.ts` & `web/region-panel.tsx`：4.3–4.6 抽离的通用 PixiJS 8 区域探索地图框架，驱动 **加玛·云岚圣山**（`jiama`）、**兽域·龙凰遗迹**（`beast`）、**中州·丹塔星域**（`central`）与 **大千世界·大千天域**（`upper`）四大主题区域（各 8 地标、独立资源/因果标志、键盘选路与 SVG 降级）。
+- `engine/skirmish.ts` & `web/battlefield.ts`：覆盖全部 6 大战场的地形与多敌人协同 AI / 精英怪遭遇——`canyon`（赤砂峡谷）、`magma`（天焚塔底 · 炎蜥统领）、`cloud`（云岚之巅 · 云山）、`ruins`（造化圣殿 · 妖凰圣子）、`starfield`（三千星域 · 慕骨老人）、`abyss`（天邪王座 · 天魔帝影），支持 `flame`（异火莲华十字群伤）与 `guard`（斗气护铠减伤反震）动作；`getActiveBattle` 统一解析当前活跃战斗，`b.enemy` 保持同步指向首个存活敌人以兼容单敌旧测试。
+- `data/episodes.ts`：11 个原著支线年份已配置化为强类型 `EpisodeSpec`，内置覆盖沙漠、内院、云岚、龙凰遗迹、丹塔星域与大千天域的跨事件 `causality` 钩子。
+- 当前规则版本为 `rev52`（`4.6 · 大千天域`），已冻结 `src/compat/v36.js`–`v51.js` 与对应 `tests/fixtures/` 夹具，保证全部历史存档回放不变。
 - `web/dashboard.tsx` & `web/valley.ts`：主界面仪表盘与山河图探索保持 React + PixiJS 8，寻路规则仍由 `engine/routes.ts` 提供。
 
-核心引擎 `src/engine/*.ts`、存档适配 `src/platform/*.ts` 与沙漠配置 `src/data/desert-atlas.ts` 已全面迁移为严格 TypeScript。此次不迁移小程序，也未切换 Android 容器；其余剧情章节配置化、精细 2D 角色动画和实时 3D 场景留作后续阶段。
+核心引擎 `src/engine/*.ts`、存档适配 `src/platform/*.ts`、`src/data/episodes.ts` 与全部 6 大区域配置（`desert`/`academy`/`jiama`/`beast`/`central`/`upper`）已迁移为严格 TypeScript。此次不迁移小程序，也未切换 Android 容器；精细 2D 骨骼动画和实时 3D 场景留作后续阶段。
 
 ## 调用路径与边界
 

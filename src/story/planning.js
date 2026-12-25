@@ -10,6 +10,7 @@ import { academyQuest } from './academy.js';
 import { jiamaQuest } from './jiama.js';
 import { beastQuest } from './beast-realm.js';
 import { centralQuest } from './central.js';
+import { upperQuest } from './upper-realm.js';
 import { expedition } from './expedition.js';
 
 import { den, denAction } from './den.js';
@@ -109,6 +110,14 @@ export function planningOptions(s) {
         1,
         '进入中州圣丹城探索地图，赴三千星域迎战慕骨老人与魂殿护法',
       ),
+    !s.upperRealm &&
+      (s.upper || s.emperor || s.rank >= 5 || (s.year != null && s.year >= 10)) &&
+      o(
+        '奔赴大千天域',
+        { next: 'upperRealm' },
+        1,
+        '进入大千世界前线探索地图，赴天邪王座迎战天魔帝影',
+      ),
   ].filter(Boolean);
 }
 
@@ -138,6 +147,7 @@ export function* planning(s, parent) {
   if (action.f.next === 'jiama') yield* jiamaQuest(s, anchor);
   if (action.f.next === 'beastRealm') yield* beastQuest(s, anchor);
   if (action.f.next === 'central') yield* centralQuest(s, anchor);
+  if (action.f.next === 'upperRealm') yield* upperQuest(s, anchor);
   if (action.f.next === 'itinerary') yield* itinerary(s, anchor);
   if (action.f.next === 'visit') yield* visit(s, anchor);
   if (action.f.next === 'letter') {

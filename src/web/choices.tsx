@@ -10,6 +10,7 @@ import { RegionPanel } from './region-panel.tsx';
 import { jiamaRoadCells, jiamaRoads, jiamaSite, jiamaSites } from '../data/jiama-atlas.ts';
 import { beastRoadCells, beastRoads, beastSite, beastSites } from '../data/beast-atlas.ts';
 import { centralRoadCells, centralRoads, centralSite, centralSites } from '../data/central-atlas.ts';
+import { upperRoadCells, upperRoads, upperSite, upperSites } from '../data/upper-atlas.ts';
 import { OddsList } from './panels.tsx';
 import { fallback, xy } from './terrain.ts';
 import { createValley } from './valley.ts';
@@ -218,6 +219,25 @@ function Choices({
             currentNode={cur}
             visited={c.visited || []}
             destKey="centralTo"
+            entry={entry}
+            choose={choose}
+          />
+        );
+      })()}
+      {entry.slot.scene?.type === 'region' && entry.slot.scene.theme === 'upper' && (() => {
+        const u = actor.upperRealm!;
+        const cur = u.node || 'portal';
+        return (
+          <RegionPanel
+            theme="upper"
+            regionName="大千世界·大千天域"
+            statusLine={`大千·天域 · ${upperSite(cur)!.name}　灵力${u.energy ?? 0}　诛魔印${u.ward ?? 0}　线索${u.clues}　行程${u.moves ?? 0}/12`}
+            sites={upperSites}
+            roads={upperRoads}
+            roadCells={(a, b) => upperRoadCells(a as never, b as never)}
+            currentNode={cur}
+            visited={u.visited || []}
+            destKey="upperTo"
             entry={entry}
             choose={choose}
           />

@@ -243,6 +243,19 @@ export function GoalsPanel({
                 }
               />
             ))}
+          {s.upperRealm &&
+            (s.upperRealm.stage === 'complete' ? (
+              <Section title="大千世界 · 大千天域已结">
+                {`结局：${s.upperRealm.branch || '已离开'}${s.upperRealm.bossDefeated ? ' · 已击败天魔帝影' : ''}`}
+              </Section>
+            ) : (
+              <GoalProgress
+                title="大千世界 · 大千天域"
+                value={Math.min(2, s.upperRealm.clues || 0)}
+                max={2}
+                detail={s.upperRealm.bossDefeated ? '魔影已退，可定夺终章' : '收集线索并赴天邪王座决战'}
+              />
+            ))}
           {s.central &&
             (s.central.stage === 'complete' ? (
               <Section title="中州 · 丹塔星域已结">
@@ -435,6 +448,11 @@ export function TiesPanel({
   return (
     <>
       {s.oldSect && <Section title="旧门宗谱">{houseReport(s.oldSect)}</Section>}
+      {s.upperRealm && (
+        <Section title="大千因果">
+          {[s.upperRealm.fireBanner ? '无尽火域战旗' : '', s.upperRealm.sealArray ? '诛魔阵眼已成' : '', s.upperRealm.bossDefeated ? '击败天魔帝影' : '', s.upperRealm.stage === 'complete' ? '天域已定' : '探索中'].filter(Boolean).join(' · ')}
+        </Section>
+      )}
       {s.central && (
         <Section title="丹塔因果">
           {[s.central.yeAlly ? '叶家盟约已结' : '', s.central.soulMap ? '魂殿暗图在手' : '', s.central.bossDefeated ? '击败慕骨老人' : '', s.central.stage === 'complete' ? '星域已定' : '探索中'].filter(Boolean).join(' · ')}

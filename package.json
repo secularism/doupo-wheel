@@ -1,7 +1,7 @@
 {
   "name": "doupo-wheel",
   "private": true,
-  "version": "4.5.0",
+  "version": "4.6.0",
   "type": "module",
   "scripts": {
     "model:export": "node scripts/export-model.mjs",
@@ -22,8 +22,9 @@
     "test:jiama:web": "node tests/jiama-browser.mjs",
     "test:beast:web": "node tests/beast-browser.mjs",
     "test:central:web": "node tests/central-browser.mjs",
+    "test:upper:web": "node tests/upper-browser.mjs",
     "check": "npm run typecheck && npm test && npm run build",
-    "test:scenes": "npm run test:web && npm run test:vault:web && npm run test:planning:web && npm run test:feedback:web && npm run test:desert:web && npm run test:combat:web && npm run test:letters:web && npm run test:den:web && npm run test:academy:web && npm run test:jiama:web && npm run test:beast:web && npm run test:central:web"
+    "test:scenes": "npm run test:web && npm run test:vault:web && npm run test:planning:web && npm run test:feedback:web && npm run test:desert:web && npm run test:combat:web && npm run test:letters:web && npm run test:den:web && npm run test:academy:web && npm run test:jiama:web && npm run test:beast:web && npm run test:central:web && npm run test:upper:web"
   },
   "engines": {
     "node": ">=22.18.0"

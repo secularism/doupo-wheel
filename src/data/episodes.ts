@@ -7,6 +7,7 @@ export type CausalityState = {
   jiama?: { yunAlly?: unknown; xiaoGuard?: unknown; bossDefeated?: boolean };
   beastRealm?: { dragonPact?: unknown; bossDefeated?: boolean };
   central?: { yeAlly?: unknown; soulMap?: unknown; bossDefeated?: boolean };
+  upperRealm?: { fireBanner?: unknown; sealArray?: unknown; bossDefeated?: boolean };
 };
 
 export type CausalityHook = {
@@ -23,7 +24,8 @@ export type CausalityHook = {
     | 'jiamaXiaoGuard'
     | 'beastDragonPact'
     | 'centralYeAlly'
-    | 'centralSoulMap';
+    | 'centralSoulMap'
+    | 'upperSeal';
   bonus: number;
   note: string;
 };
@@ -247,7 +249,10 @@ export const episodeSpecs: EpisodeSpec[] = [
         label: '修补封印阵法',
         person: '古元',
         reward: { pass: 5 },
-        causality: [{ flag: 'academySeal', bonus: 12, note: '塔下阵纹' }],
+        causality: [
+          { flag: 'academySeal', bonus: 12, note: '塔下阵纹' },
+          { flag: 'upperSeal', bonus: 16, note: '诛魔阵眼' },
+        ],
       },
     ],
   },
@@ -289,7 +294,9 @@ export function evaluateCausality(
                             ? Boolean(s.beastRealm?.dragonPact)
                             : hook.flag === 'centralYeAlly'
                               ? Boolean(s.central?.yeAlly)
-                              : Boolean(s.central?.soulMap);
+                              : hook.flag === 'centralSoulMap'
+                                ? Boolean(s.central?.soulMap)
+                                : Boolean(s.upperRealm?.sealArray);
     if (matched) {
       bonus += hook.bonus;
       notes.push(`${hook.note}+${hook.bonus}%`);
