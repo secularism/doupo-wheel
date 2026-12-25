@@ -1,7 +1,7 @@
 import { finish } from './milestones.js';
-import { peak } from './../engine/odds.js';
-import { str, flag, H } from './../engine/stats.js';
-import { buff, q, xp, die, o } from './../engine/options.js';
+import { peak } from './../engine/odds.ts';
+import { str, flag, H } from './../engine/stats.ts';
+import { buff, q, xp, die, o } from './../engine/options.ts';
 import { bloodRise, canDuel, canFlank, bonded } from './lineage.js';
 function* war(s, parent) {
   yield* bloodRise(s, parent);

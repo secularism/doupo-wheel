@@ -1,8 +1,8 @@
 import { pill } from './treasure.js';
 import { fire } from './fire.js';
-import { strength } from './../engine/odds.js';
-import { clamp, B } from './../engine/stats.js';
-import { o, qChoice, buff, q, xp } from './../engine/options.js';
+import { strength } from './../engine/odds.ts';
+import { clamp, B } from './../engine/stats.ts';
+import { o, qChoice, buff, q, xp } from './../engine/options.ts';
 function* faction36(s, parent) {
   const guilds = [
     ['星陨阁', '风尊者', '护送药尘旧部', '星陨令', { ward: 1 }],

@@ -1,7 +1,7 @@
 import { nextStop, timeline } from './timeline.js';
-import { o, q, buff, qChoice } from './../engine/options.js';
+import { o, q, buff, qChoice } from './../engine/options.ts';
 import { finish } from './milestones.js';
-import { redline, limitsName, J, cn, flag, yearsLeft, H } from './../engine/stats.js';
+import { redline, limitsName, J, cn, flag, yearsLeft, H } from './../engine/stats.ts';
 function* ageExit(s, parent) {
   const edge = redline(s);
   if (!edge || s.age < edge || s.ended) return;

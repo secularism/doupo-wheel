@@ -1,7 +1,7 @@
 import { awake, morph } from './beasts.js';
-import { prop } from './../engine/odds.js';
-import { B, V, redline, flag, snake, capRank, learnt, cn, L, seq } from './../engine/stats.js';
-import { q, buff, o, xp } from './../engine/options.js';
+import { prop } from './../engine/odds.ts';
+import { B, V, redline, flag, snake, capRank, learnt, cn, L, seq } from './../engine/stats.ts';
+import { q, buff, o, xp } from './../engine/options.ts';
 import { artList, have } from './birth.js';
 function* art(s, parent) {
   const choices = artList(s);

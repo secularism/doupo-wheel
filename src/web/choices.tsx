@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+import { createRoot, type Root } from 'react-dom/client';
 import { cell, route } from '../engine/routes.ts';
-import { xy, fallback } from './terrain.ts';
+import type { GameState, PendingTurn } from '../engine/types.ts';
+import { AcademyPanel } from './academy-panel.tsx';
+import { CombatPanel, type CombatTransition } from './combat-panel.tsx';
+import { DesertPanel } from './desert-panel.tsx';
+import { OddsList } from './panels.tsx';
+import { fallback, xy } from './terrain.ts';
 import { createValley } from './valley.ts';
+import { VesselCanvas } from './vessel-canvas.tsx';
 
 type Point = { x: number; y: number };
-type Travel = {
+export type Travel = {
   start: Point;
   points: (Point & { name: string; side: boolean; visited?: boolean; hint: string })[];
   identity: string;
@@ -14,11 +20,19 @@ type Travel = {
   herbs: number;
   armor: number;
 };
-type Props = {
-  rows: { label: string; description: string; meta: string[]; balance?: number }[];
+export type ChoiceRow = { label: string; description: string; meta: string[]; balance?: number };
+
+export type ChoiceMountProps = {
+  entry: PendingTurn;
+  actor: GameState;
+  rows: ChoiceRow[];
   map?: Travel;
-  choose: (index: number) => void;
+  combatTransition?: CombatTransition;
+  showCampVessel?: boolean;
+  furnaceMode?: boolean;
+  choose: (index?: number) => void;
 };
+
 const position = (i: number) => ({ left: xy(i)[0] / 3.6 + '%', top: xy(i)[1] / 2.6 + '%' });
 const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0],
@@ -77,7 +91,16 @@ function Terrain({ path, current, here }: { path: number[]; current: number; her
   );
 }
 
-function Choices({ map, rows, choose }: Props) {
+function Choices({
+  entry,
+  actor,
+  map,
+  rows,
+  combatTransition = null,
+  showCampVessel,
+  furnaceMode,
+  choose,
+}: ChoiceMountProps) {
   const [current, setCurrent] = useState(map ? cell(map.start.x, map.start.y) : 0);
   const [path, setPath] = useState<number[]>([]);
   const [message, setMessage] = useState('');
@@ -88,6 +111,27 @@ function Choices({ map, rows, choose }: Props) {
     },
     [],
   );
+
+  if (furnaceMode) {
+    return (
+      <>
+        <VesselCanvas state={actor} />
+        <small className="craft-tip">拖动药鼎或按左右键旋转</small>
+        <div className="craft-stats">
+          {`丹术 ${actor.pill}　灵魂 ${actor.soul}　异火 ${actor.fires.length}　余草 ${actor.herbs ?? 0}`}
+        </div>
+        <OddsList options={entry.options} />
+        <button type="button" className="open-furnace" onClick={() => choose()}>
+          开鼎收丹
+        </button>
+      </>
+    );
+  }
+
+  if (entry.slot.scene?.type === 'combat') {
+    return <CombatPanel entry={entry} actor={actor} transition={combatTransition} choose={choose} />;
+  }
+
   const here = map?.points.findIndex((p) => cell(p.x, p.y) === current) ?? -1;
   function go(x: number, y: number, confirm = false) {
     if (timer.current !== null || x < 0 || x >= 9 || y < 0 || y >= 5) return;
@@ -112,8 +156,12 @@ function Choices({ map, rows, choose }: Props) {
     }
     next();
   }
+
   return (
     <>
+      {showCampVessel && <VesselCanvas state={actor} />}
+      {entry.slot.scene?.type === 'desert' && <DesertPanel entry={entry} actor={actor} choose={choose} />}
+      {entry.slot.scene?.type === 'academy' && <AcademyPanel entry={entry} actor={actor} choose={choose} />}
       {map && (
         <>
           <div className="travel-info">
@@ -194,12 +242,14 @@ function Choices({ map, rows, choose }: Props) {
     </>
   );
 }
+
 let root: Root | undefined;
 export function clearChoices() {
   root?.unmount();
   root = undefined;
 }
-export function mountChoices(list: HTMLElement, props: Props) {
+export function mountChoices(list: HTMLElement, props: ChoiceMountProps) {
+  clearChoices();
   const host = document.createElement('div');
   host.className = 'choice-root';
   list.append(host);

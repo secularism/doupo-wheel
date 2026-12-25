@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, redline } from '../src/engine/stats.js';
-import { lifespan, endingReason } from '../src/engine/longevity.js';
-import { apply } from '../src/engine/effects.js';
+import { initial, redline } from '../src/engine/stats.ts';
+import { lifespan, endingReason } from '../src/engine/longevity.ts';
+import { apply } from '../src/engine/effects.ts';
 import { prologue } from '../src/story/prologue.js';
 import { ageExit } from '../src/story/lifespan.js';
 import { parting } from '../src/story/milestones.js';
 import { expedition, expeditionOdds } from '../src/story/expedition.js';
-import { trialChance } from '../src/engine/odds.js';
-import { evaluateEnding } from '../src/engine/ending.js';
+import { trialChance } from '../src/engine/odds.ts';
+import { evaluateEnding } from '../src/engine/ending.ts';
 
 test('all eight traits are offered, chosen traits are removed from the second choice', () => {
   const s = initial(),

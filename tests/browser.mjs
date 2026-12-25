@@ -1,7 +1,8 @@
 import { oldSchool } from '../scripts/school.js';
 import { offlineTest } from './offline.mjs';
-import { Life } from '../src/engine/life.js';
-import { decode, encode } from '../src/platform/save.js';
+import { CURRENT_REVISION } from '../src/engine/revision.ts';
+import { Life } from '../src/engine/life.ts';
+import { decode, encode } from '../src/platform/save.ts';
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -100,7 +101,7 @@ try {
   await page.locator('#panelBody img').evaluate((img) => img.decode());
   await page.click('#closePanel');
   await page.click('#restart');
-  assert.equal((await saved()).rev, 47);
+  assert.equal((await saved()).rev, CURRENT_REVISION);
   assert.deepEqual((await saved()).life.trace, []);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click('#collection');

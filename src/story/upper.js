@@ -1,6 +1,6 @@
 import { finish } from './milestones.js';
-import { q, o, skill, buff, qChoice, die } from './../engine/options.js';
-import { H, B, need, learnt, realm, clamp } from './../engine/stats.js';
+import { q, o, skill, buff, qChoice, die } from './../engine/options.ts';
+import { H, B, need, learnt, realm, clamp } from './../engine/stats.ts';
 function* upperStory(s, parent) {
   const known = H.yan(s) && s.year >= 48 && !s.enmity;
   const step = yield q(

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initial } from '../src/engine/stats.js';
+import { initial } from '../src/engine/stats.ts';
 import { advanceCalendar, dateLabel } from '../src/engine/calendar.ts';
-import { apply } from '../src/engine/effects.js';
+import { apply } from '../src/engine/effects.ts';
 import { planning, planningOptions } from '../src/story/planning.js';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
 import { readFileSync } from 'node:fs';
 
 test('calendar carries days into years without mutating a preview snapshot', () => {
@@ -114,7 +114,7 @@ test('a timed action crossing into year three yields the appointment before expl
   assert.equal(state.visited, undefined);
 });
 test('letters at maximum affinity still produce a valid result explanation', async () => {
-  const { consequence } = await import('../src/engine/effects.js');
+  const { consequence } = await import('../src/engine/effects.ts');
   const state = {
     ...initial(),
     year: 1,

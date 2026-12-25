@@ -1,8 +1,8 @@
-import { strength } from './../engine/odds.js';
+import { strength } from './../engine/odds.ts';
 import { fire } from './fire.js';
 import { art, soul } from './treasure.js';
-import { qChoice, buff, o, xp, die, q, skill } from './../engine/options.js';
-import { flag, W, learnt, V, B } from './../engine/stats.js';
+import { qChoice, buff, o, xp, die, q, skill } from './../engine/options.ts';
+import { flag, W, learnt, V, B } from './../engine/stats.ts';
 function* morph(s, parent) {
   if (s.form || (s.rank < 7 && !flag(s, '化形丹'))) return;
   const f = yield qChoice(

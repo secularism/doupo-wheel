@@ -1,4 +1,4 @@
-import { qChoice, q, o, buff } from '../engine/options.js';
+import { qChoice, q, o, buff } from '../engine/options.ts';
 import { timeline, zone } from './timeline.js';
 
 export const routes = {

@@ -1,5 +1,5 @@
 import { benefactor } from './factions.js';
-import { q, o, buff, qChoice, xp } from './../engine/options.js';
+import { q, o, buff, qChoice, xp } from './../engine/options.ts';
 function* memory(s, parent) {
   const a = yield q(
     'memory',

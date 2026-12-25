@@ -1,6 +1,6 @@
 import { bloodEcho, grounds } from '../data/den.js';
-import { B } from '../engine/stats.js';
-import { o, buff, skill, die, q, qChoice } from '../engine/options.js';
+import { B } from '../engine/stats.ts';
+import { o, buff, skill, die, q, qChoice } from '../engine/options.ts';
 
 const chapters = ['白耳求生', '猎场的界碑', '山火越岭', '故敌叩门', '第二道爪印', '归山之后'];
 const years = [0, 1, 3, 10, 20, 40];

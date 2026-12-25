@@ -1,12 +1,12 @@
-import { assessment } from '../engine/assessment.js';
+import { assessment } from '../engine/assessment.ts';
 import { finish } from './milestones.js';
 import { evolution } from './beasts.js';
 import { toxic } from './alchemy.js';
 import { fire } from './fire.js';
 import { pill, treasure } from './treasure.js';
-import { strength } from './../engine/odds.js';
-import { qChoice, field, o, buff, q } from './../engine/options.js';
-import { B, clamp, cn } from './../engine/stats.js';
+import { strength } from './../engine/odds.ts';
+import { qChoice, field, o, buff, q } from './../engine/options.ts';
+import { B, clamp, cn } from './../engine/stats.ts';
 import { vocations, beastNames } from './../data/vocations.js';
 function* vocation(s, parent) {
   const names = Object.keys(vocations).filter(

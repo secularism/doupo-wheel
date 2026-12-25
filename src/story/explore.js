@@ -1,7 +1,7 @@
 import {sites,detours} from '../data/exploration.ts';
 export {sites,detours};
 import { relic } from './homecoming.js';
-import { buff, q, qChoice } from '../engine/options.js';
+import { buff, q, qChoice } from '../engine/options.ts';
 import { localPeople } from './itinerary.js';
 export function* explore(s, parent) {
   let turn;

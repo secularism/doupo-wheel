@@ -1,4 +1,4 @@
-import { qChoice, q, o, buff } from '../engine/options.js';
+import { qChoice, q, o, buff } from '../engine/options.ts';
 import { dateLabel } from '../engine/calendar.ts';
 import { explore } from './explore.js';
 import { brew } from './camp.js';
@@ -6,6 +6,7 @@ import { bazaar } from './market.js';
 import { timeline } from './timeline.js';
 import { itinerary, visit, localPeople, routeOptions } from './itinerary.js';
 import { desertQuest } from './desert.js';
+import { academyQuest } from './academy.js';
 import { expedition } from './expedition.js';
 
 import { den, denAction } from './den.js';
@@ -69,6 +70,18 @@ export function planningOptions(s) {
       buff('草药调养', { herbs: -1, scars: -1 }, 1, { days: 10 }, '以灵草调理一层暗伤'),
     letterAction(s),
     denAction(s),
+    !s.academy &&
+      (s.region === '黑角域' ||
+        s.flags.includes('外院') ||
+        s.flags.includes('内院') ||
+        s.flags.includes('磐门援手') ||
+        (s.year != null && s.year >= 5 && s.year <= 10 && s.rank >= 2)) &&
+      o(
+        '探访迦南内院',
+        { next: 'academy' },
+        1,
+        '进入天焚炼气塔可探索区域地图，挑战多敌人精英战炎狱双卫，获取后续因果助力',
+      ),
   ].filter(Boolean);
 }
 
@@ -94,6 +107,7 @@ export function* planning(s, parent) {
   if (action.f.next === 'market') yield* bazaar(s, anchor);
   if (action.f.next === 'expedition') yield* expedition(s, anchor);
   if (action.f.next === 'desert') yield* desertQuest(s, anchor);
+  if (action.f.next === 'academy') yield* academyQuest(s, anchor);
   if (action.f.next === 'itinerary') yield* itinerary(s, anchor);
   if (action.f.next === 'visit') yield* visit(s, anchor);
   if (action.f.next === 'letter') {

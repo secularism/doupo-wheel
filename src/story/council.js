@@ -1,4 +1,4 @@
-import { buff, qChoice, q } from '../engine/options.js';
+import { buff, qChoice, q } from '../engine/options.ts';
 export function* lastStand(s, parent) {
   const chance = Math.min(
     90,

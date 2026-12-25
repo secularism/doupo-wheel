@@ -1,3 +1,4 @@
+// @ts-check
 export const samples = Object.freeze({
   summons: '雪夜叩门',
   assembly: '山门大会',
@@ -13,5 +14,7 @@ export const samples = Object.freeze({
   desertDecision: '沙海抉择',
   desertSurvey: '沙海行旅',
   desertCombat: '峡口守卫',
+  academySurvey: '内院天焚塔',
+  academyCombat: '炎狱双卫',
   expeditionChoice: '险地探宝',
 });

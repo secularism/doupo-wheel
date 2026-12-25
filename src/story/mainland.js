@@ -3,12 +3,12 @@ import { desertQuest } from './desert.js';
 import { battle } from './battle.js';
 import { rival } from './rival.js';
 import { duel, cloudTrial, decide } from './choices.js';
-import { strength, peak } from './../engine/odds.js';
-import { xp, buff, o, qChoice, q, skill } from './../engine/options.js';
+import { strength, peak } from './../engine/odds.ts';
+import { xp, buff, o, qChoice, q, skill } from './../engine/options.ts';
 import { war, conflicts, grievance } from './war.js';
 import { aftermath, rivalWar } from './aftermath.js';
 import { ancient, forked, bloodRise } from './lineage.js';
-import { H, B, str, S, flag, snake, stamp } from './../engine/stats.js';
+import { H, B, str, S, flag, snake, stamp } from './../engine/stats.ts';
 function* storyScene(s, parent) {
   const t = H.id(s.year),
     b = B(s),

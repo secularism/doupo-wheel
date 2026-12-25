@@ -1,16 +1,18 @@
 import { samples } from '../src/data/samples.js';
-import { Life } from '../src/engine/life.js';
-import { encode, decode } from '../src/platform/save.js';
+import { Life } from '../src/engine/life.ts';
+import { encode, decode } from '../src/platform/save.ts';
 import { oldSchool } from './school.js';
-import { lineageOf } from '../src/engine/heritage.js';
+import { lineageOf } from '../src/engine/heritage.ts';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 await mkdir('dist/demos', { recursive: true });
 const old = oldSchool(),
   ancestry = lineageOf(old.state);
 const wanted = new Set(Object.keys(samples));
-// 白耳归山使用独立种子，不参加通用场景搜索。
+// 白耳归山和内院天焚塔使用独立种子，不参加通用场景搜索。
 wanted.delete('den');
+wanted.delete('academySurvey');
+wanted.delete('academyCombat');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')
@@ -80,7 +82,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => !['letters', 'den'].includes(x.option.f.next)).length,
+                    p.options.filter((x) => !['letters', 'den', 'academy'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
@@ -97,6 +99,54 @@ assert.equal(wild.peek().slot.id, 'den');
 const trial = encode(wild, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
 assert.deepEqual(decode(trial).run.state, wild.state);
 await writeFile('dist/demos/den.json', trial);
+
+// 生成迦南内院可探索地图与塔底多敌人精英战试玩存档。
+let academyDemo = null;
+for (let seed = 1; seed <= 300 && !academyDemo; seed++) {
+  const l = new Life(seed);
+  while (!l.state.ended && l.count < 160) {
+    const p = l.peek();
+    if (p.slot.id === 'plan' && p.options.some((o) => o.option.f.next === 'academy')) {
+      const idx = p.options.findIndex((o) => o.option.f.next === 'academy');
+      l.choose(idx);
+      l.commit();
+      if (l.peek()?.slot.id === 'academySurvey') {
+        academyDemo = l;
+        break;
+      }
+    }
+    if (p.slot.choose) {
+      const modeIdx = p.options.findIndex((o) => o.option.label.includes('原著同期'));
+      l.choose(p.slot.id === 'mode' && modeIdx >= 0 ? modeIdx : 0);
+    }
+    l.commit();
+  }
+}
+if (!academyDemo) throw new Error('Could not generate academySurvey demo');
+const academyText = encode(academyDemo, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(academyText).run.state, academyDemo.state);
+await writeFile('dist/demos/academySurvey.json', academyText);
+console.log('academySurvey', academyDemo.seed, academyDemo.count, academyDemo.peek().slot.title);
+
+const academyFight = Life.restore(academyDemo.pack());
+for (const target of ['arena', 'seal', 'magma']) {
+  const p = academyFight.peek();
+  if (p?.slot.id !== 'academySurvey') break;
+  const moveIdx = p.options.findIndex((o) => o.option.f.academyTo === target);
+  if (moveIdx < 0) throw new Error('Missing academy route to ' + target);
+  academyFight.choose(moveIdx);
+  academyFight.commit();
+}
+const fightPrompt = academyFight.peek();
+const startFightIdx = fightPrompt.options.findIndex((o) => o.option.f.startTowerGuard);
+if (startFightIdx < 0) throw new Error('Missing startTowerGuard option');
+academyFight.choose(startFightIdx);
+academyFight.commit();
+assert.equal(academyFight.peek().slot.id, 'academyCombat');
+const academyCombatText = encode(academyFight, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(academyCombatText).run.state, academyFight.state);
+await writeFile('dist/demos/academyCombat.json', academyCombatText);
+console.log('academyCombat', academyFight.seed, academyFight.count, academyFight.peek().slot.title);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

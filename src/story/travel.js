@@ -1,4 +1,4 @@
-import { qChoice, buff } from '../engine/options.js';
+import { qChoice, buff } from '../engine/options.ts';
 const regions = {
   加玛: [0, 1, 3, 4, 8, 9],
   沙漠: [2],

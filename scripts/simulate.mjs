@@ -1,5 +1,5 @@
-import { Life } from '../src/engine/life.js';
-import { WheelLife } from '../src/engine/index.js';
+import { Life } from '../src/engine/life.ts';
+import { WheelLife } from '../src/engine/index.ts';
 import assert from 'node:assert/strict';
 const count = Number(process.argv[2] || 500);
 const hits = {};

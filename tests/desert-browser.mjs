@@ -2,8 +2,8 @@ import { chromium } from 'playwright-core';
 import { readFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { CURRENT_SAVE_KEY } from '../src/platform/vault.js';
-import { decode } from '../src/platform/save.js';
+import { CURRENT_SAVE_KEY } from '../src/platform/vault.ts';
+import { decode } from '../src/platform/save.ts';
 await mkdir('test-results', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
@@ -18,6 +18,13 @@ try {
     decode(await page.evaluate((k) => localStorage.getItem(k), CURRENT_SAVE_KEY)).run;
   await page.click('#dial');
   await page.locator('.desert-map').waitFor();
+  const canvas = page.locator('.desert-map.pixi-ready canvas');
+  await canvas.waitFor({ timeout: 5000 });
+  assert.equal(await canvas.evaluate((el) => el.width), 672);
+  await page.click('#closeChoice');
+  assert.equal(await canvas.count(), 0);
+  await page.click('#dial');
+  await canvas.waitFor({ timeout: 5000 });
   assert.equal(await page.locator('.desert-node').count(), 10);
   const before = (await stored()).state;
   await page.getByRole('button', { name: '岩浆支流，需要绕行' }).click();
@@ -38,18 +45,31 @@ try {
   await page.reload();
   await page.click('#dial');
   await page.locator('.desert-node.current').filter({ hasText: '古图店' }).waitFor();
+  await canvas.waitFor({ timeout: 5000 });
   const clues = (await stored()).state.desert.clues;
   await page.getByRole('button', { name: /请海波东校对古图/ }).click();
   await page.waitForSelector('#dial[aria-disabled=false]');
   assert.equal((await stored()).state.desert.clues, clues + 1);
   await page.click('#dial');
+  await canvas.waitFor({ timeout: 5000 });
   assert.equal(await page.getByRole('button', { name: /请海波东校对古图/ }).count(), 0);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: 'test-results/desert-scene-desktop.png' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  // 验证无 Canvas 2D 时平滑降级为 SVG 地图且键盘操作仍正常。
+  await page.click('#closeChoice');
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.click('#dial');
+  await page.locator('.desert-map svg').waitFor();
+  assert.equal(await canvas.count(), 0);
+  await page.locator('.desert-map').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.getByRole('button', { name: '确认行走至风蚀古井' }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    'Desert Edge OK: 10 sites, blocked route, keyboard preview, date/water commit, reload, unique reward, phone and desktop',
+    'Desert Edge OK: PixiJS 672px, unmount cleanup, SVG fallback, 10 sites, keyboard preview, date/water commit, reload, unique reward, phone and desktop',
   );
 } finally {
   await browser.close();

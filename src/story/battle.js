@@ -2,10 +2,10 @@ import { treasure } from './treasure.js';
 import { special, awake } from './beasts.js';
 import { chance } from './emperor.js';
 import { sideVisit } from './paths.js';
-import { q, qChoice, o, xp, buff, die } from './../engine/options.js';
-import { flag, B, W, L, S, H, J, large, redline } from './../engine/stats.js';
+import { q, qChoice, o, xp, buff, die } from './../engine/options.ts';
+import { flag, B, W, L, S, H, J, large, redline } from './../engine/stats.ts';
 import { zone, timeline } from './timeline.js';
-import { force, strength } from './../engine/odds.js';
+import { force, strength } from './../engine/odds.ts';
 function* battle(s, parent, who = '', tier = 0, origin = '') {
   if (!who) {
     const base = force(s),

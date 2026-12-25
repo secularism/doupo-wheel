@@ -1,5 +1,5 @@
-import { q, qChoice, buff, o } from '../engine/options.js';
-import { B, flag, clamp } from '../engine/stats.js';
+import { q, qChoice, buff, o } from '../engine/options.ts';
+import { B, flag, clamp } from '../engine/stats.ts';
 import { finish } from './milestones.js';
 // 结算死亡前保留一个明确的场景边界，保留原来的死亡原因。
 export function* soulReturn(s, parent) {

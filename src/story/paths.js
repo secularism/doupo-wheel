@@ -3,8 +3,8 @@ import { battle } from './battle.js';
 import { pool, drop, brew, treasure, art } from './treasure.js';
 import { pathEnding } from './milestones.js';
 import { zone, localOpportunity } from './timeline.js';
-import { buff, qChoice, q, xp, o } from './../engine/options.js';
-import { S, B, J, str, learnt, E, H, flag, capRank } from './../engine/stats.js';
+import { buff, qChoice, q, xp, o } from './../engine/options.ts';
+import { S, B, J, str, learnt, E, H, flag, capRank } from './../engine/stats.ts';
 function pathsFor(s) {
   return S.choices(s, B(s)).filter((k) => !s.past.includes(k));
 }

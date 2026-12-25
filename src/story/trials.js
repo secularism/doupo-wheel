@@ -1,6 +1,6 @@
 import { finish, parting } from './milestones.js';
-import { buff, o, die, q } from './../engine/options.js';
-import { B, flag, S } from './../engine/stats.js';
+import { buff, o, die, q } from './../engine/options.ts';
+import { B, flag, S } from './../engine/stats.ts';
 function* ordeal(s, parent) {
   const high = s.rank >= (B(s) ? 6 : 7);
   if (s.fails < 2 && !high) return;

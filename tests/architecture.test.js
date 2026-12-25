@@ -36,12 +36,12 @@ test('数据只依赖数据，剧情与引擎不依赖界面或存储', () => {
           if (layer !== 'data') allowed.push('src/engine/');
           if (
             layer === 'story' ||
-            (layer === 'engine' && ['run.js', 'life.js', 'effects.js', 'index.js'].includes(file))
+            (layer === 'engine' && ['run.ts', 'life.ts', 'effects.ts', 'index.ts'].includes(file))
           )
             allowed.push('src/story/');
           if (layer === 'render') allowed.push('src/render/', 'assets/');
           if (layer === 'mini') allowed.push('src/mini/', 'src/render/', 'src/story/');
-          if (path === 'src/engine/session-rules.js') allowed.push('src/compat/');
+          if (path === 'src/engine/session-rules.ts') allowed.push('src/compat/');
           if (!spec.text.startsWith('.') || !allowed.some((dir) => target.startsWith(dir)))
             errors.push(path + ' → ' + spec.text);
         }

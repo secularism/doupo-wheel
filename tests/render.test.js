@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { arenaFrame, screenPoint, worldPoint } from '../src/render/arena.ts';
 import { mesh, palette } from '../src/render/cauldron.ts';
 import { startSkirmish } from '../src/engine/skirmish.ts';
-import { Session } from '../src/engine/session.js';
-import { decode, revision } from '../src/platform/save.js';
+import { Session } from '../src/engine/session.ts';
+import { decode, revision } from '../src/platform/save.ts';
 import { readFileSync } from 'node:fs';
 
 test('2D 与 3D 投影共用同一战场，预警在地图边缘截断', () => {
@@ -33,7 +33,7 @@ test('药鼎网格可脱离浏览器生成，所有面都有材质与有限坐�
 });
 
 test('网页和单局客户端选择一致的历史引擎，拒绝未知版本', () => {
-  for (let rev = 40; rev <= 46; rev++) {
+  for (let rev = 40; rev <= 47; rev++) {
     const { run } = decode(readFileSync('tests/fixtures/v' + rev + '.json', 'utf8'));
     assert.equal(revision(run), rev);
     const session = new Session({ ...run.pack(), rulesRevision: rev });

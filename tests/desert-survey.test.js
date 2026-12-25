@@ -1,14 +1,15 @@
 import test from 'node:test';
+import { CURRENT_REVISION } from '../src/engine/revision.ts';
 import assert from 'node:assert/strict';
-import { initial } from '../src/engine/stats.js';
-import { apply } from '../src/engine/effects.js';
+import { initial } from '../src/engine/stats.ts';
+import { apply } from '../src/engine/effects.ts';
 import { desertSurvey, surveyActions, surveyNotes } from '../src/story/desert-survey.js';
-import { desertSites, desertRoads, desertRoadCells } from '../src/data/desert-atlas.js';
+import { desertSurveySpecs, desertSites, desertRoads, desertRoadCells } from '../src/data/desert-atlas.ts';
 import { desertChance, lotusRequirements } from '../src/story/desert.js';
-import { decode } from '../src/platform/save.js';
+import { decode } from '../src/platform/save.ts';
 import { readFileSync } from 'node:fs';
-import { Session } from '../src/engine/session.js';
-import { Life } from '../src/engine/life.js';
+import { Session } from '../src/engine/session.ts';
+import { Life } from '../src/engine/life.ts';
 const state = () => ({
   ...initial(),
   year: 2,
@@ -28,6 +29,33 @@ function step(g, s, slot, label, round) {
   Object.assign(s, apply(s, o));
   return g.next({ ...o, round });
 }
+test('survey specs preserve every action in menu order and reference known sites', () => {
+  const keys = desertSurveySpecs.map(({ key }) => key);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(desertSurveySpecs.map(({ node, key }) => [node, key]), [
+    ['town', 'promise'],
+    ['market', 'map'],
+    ['ruins', 'well'],
+    ['caravan', 'supplies'],
+    ['caravan', 'convoy'],
+    ['oasis', 'spring'],
+    ['outpost', 'pact'],
+    ['gorge', 'wind'],
+    ['lava', 'lava'],
+    ['shrine', 'medicine'],
+    ['shrine', 'pill'],
+  ]);
+  const nodes = new Set(desertSites.map(({ id }) => id));
+  for (const { node } of desertSurveySpecs) assert.ok(nodes.has(node), node);
+  for (const { id: node } of desertSites) {
+    const s = { ...state(), elixirs: 1, desert: { node, prepared: 2, clues: 0, water: 0 } };
+    const actions = surveyActions(s);
+    assert.deepEqual(
+      actions.map(({ f }) => f.set.desert.claimed[0]),
+      desertSurveySpecs.filter((spec) => spec.node === node).map(({ key }) => key),
+    );
+  }
+});
 test('all ten desert locations are connected, road grids never jump or leave bounds', () => {
   const reached = new Set(['town']);
   for (let i = 0; i < 10; i++)
@@ -119,7 +147,7 @@ test('alpha2 saves keep exact frozen desert menus in both web and Session', () =
   const session = new Session(saved.run.pack());
   assert.equal(session.view().event.id, 'desertDecision');
   assert.deepEqual(session.view().actor, saved.run.state);
-  assert.equal(new Session().save().rulesRevision, 47);
+  assert.equal(new Session().save().rulesRevision, CURRENT_REVISION);
 });
 test('current investigation saves restore every action and expose identical client choices', () => {
   const prior = JSON.parse(readFileSync('tests/fixtures/v43.json', 'utf8')).life;

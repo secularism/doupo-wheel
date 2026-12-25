@@ -1,5 +1,5 @@
-import { inscription } from '../engine/heritage.js';
-import { qChoice, buff } from '../engine/options.js';
+import { inscription } from '../engine/heritage.ts';
+import { qChoice, buff } from '../engine/options.ts';
 export function* homecoming(s, parent) {
   const old = s.ancestry;
   const rank = Math.min(3, Math.ceil(old.sect / 2));

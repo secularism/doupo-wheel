@@ -3,13 +3,13 @@ import { duel } from './choices.js';
 import { storyScene } from './mainland.js';
 import { fireThief } from './market.js';
 import { extraScene } from './choices.js';
-import { episodes } from './../data/episodes.js';
+import { episodesByYear } from './../data/episodes.ts';
 import { faction36 } from './factions.js';
 import { personal } from './paths.js';
 import { rival } from './rival.js';
 import { have } from './birth.js';
 import { bonded, bloodRise } from './lineage.js';
-import { snake, flag, B, H, str, J } from './../engine/stats.js';
+import { snake, flag, B, H, str, J } from './../engine/stats.ts';
 function zone(s) {
   if (s.region) return s.region;
   if (s.origin === '丹界') return '中州';
@@ -180,7 +180,7 @@ function* timeline(s, parent) {
     s.region = destination(t);
   }
   if (s.vocation && H.canon(s) && t === 11) yield* faction36(s, parent);
-  if (s.vocation && !s.ended && H.canon(s) && episodes[t]) yield* extraScene(s, parent, t);
+  if (s.vocation && !s.ended && H.canon(s) && episodesByYear[t]) yield* extraScene(s, parent, t);
   if (!s.ended && s.vocation && H.canon(s) && [2, 7, 19].includes(t)) yield* fireThief(s, parent);
   if (!s.ended) yield* storyScene(s, parent);
   return true;

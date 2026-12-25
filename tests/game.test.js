@@ -1,18 +1,19 @@
+import { CURRENT_REVISION } from '../src/engine/revision.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
 import { WheelLife as frozen40 } from '../src/compat/v40.js';
 import { WheelLife as frozen41 } from '../src/compat/v41.js';
-import { initial } from '../src/engine/stats.js';
-import { assessment } from '../src/engine/assessment.js';
-import { heroStep, heroTier, duelLabel } from '../src/engine/progress.js';
+import { initial } from '../src/engine/stats.ts';
+import { assessment } from '../src/engine/assessment.ts';
+import { heroStep, heroTier, duelLabel } from '../src/engine/progress.ts';
 import { vocations } from '../src/data/vocations.js';
 import { travel } from '../src/story/travel.js';
 import { camp } from '../src/story/camp.js';
-import { apply } from '../src/engine/effects.js';
-import { encode, decode } from '../src/platform/save.js';
+import { apply } from '../src/engine/effects.ts';
+import { encode, decode } from '../src/platform/save.ts';
 const fixture = readFileSync('tests/fixtures/legacy.json', 'utf8');
 test('客户端只允许选择自主轮，拒绝过期请求和伪造结果', () => {
   const s = new Session(new Life(7).pack());
@@ -38,7 +39,7 @@ test('两代存档各自回放', () => {
   l.choose(2);
   l.commit();
   const text = encode(l, old.book, []);
-  assert.equal(JSON.parse(text).rev, 47);
+  assert.equal(JSON.parse(text).rev, CURRENT_REVISION);
   assert.deepEqual(decode(text).run.peek(), l.peek());
   assert.throws(() => decode('{}'));
 });

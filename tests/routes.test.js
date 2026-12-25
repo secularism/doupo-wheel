@@ -2,7 +2,7 @@ import { sites, detours } from '../src/data/exploration.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decode, revision } from '../src/platform/save.js';
+import { decode, revision } from '../src/platform/save.ts';
 import { route, obstacles } from '../src/engine/routes.ts';
 test('所有可行走格均可到达，路线不穿山、不跳格', () => {
   for (let i = 0; i < 45; i++)

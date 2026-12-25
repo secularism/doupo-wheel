@@ -1,8 +1,8 @@
 import { morph } from './beasts.js';
 import { art } from './treasure.js';
 import { advance } from './emperor.js';
-import { H, B, L, seq, cn, snake, privilege, lords, W, S, V, learnt } from './../engine/stats.js';
-import { qChoice, q, field, o, buff, skill, optionsOf, xp } from './../engine/options.js';
+import { H, B, L, seq, cn, snake, privilege, lords, W, S, V, learnt } from './../engine/stats.ts';
+import { qChoice, q, field, o, buff, skill, optionsOf, xp } from './../engine/options.ts';
 function* setup(s) {
   const start = yield (['同期', '自选'].includes(s.mode) ? qChoice : q)('route', '种族', [
     field('人类', 'route', '人类', '开放出生地、学院与炼药传承', 7),

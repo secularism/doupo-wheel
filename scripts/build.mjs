@@ -14,7 +14,7 @@ export async function render() {
     read('src/web/index.html'),
     read('src/web/style.css'),
     build({
-      entryPoints: ['src/web/app.js'],
+      entryPoints: ['src/web/app.ts'],
       write: false,
       metafile: true,
       define: { SAMPLE_DATA: JSON.stringify(demos) },

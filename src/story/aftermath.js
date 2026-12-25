@@ -1,8 +1,8 @@
 import { bloodRise } from './lineage.js';
 import { fire } from './fire.js';
-import { strength } from './../engine/odds.js';
-import { str, B, capRank } from './../engine/stats.js';
-import { buff, q, die, xp, o } from './../engine/options.js';
+import { strength } from './../engine/odds.ts';
+import { str, B, capRank } from './../engine/stats.ts';
+import { buff, q, die, xp, o } from './../engine/options.ts';
 import { newGate } from './rival.js';
 function* aftermath(s, parent) {
   const t = s.year;

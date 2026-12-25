@@ -1,21 +1,19 @@
 import { fire } from './fire.js';
-import { o, buff, qChoice, q, xp } from './../engine/options.js';
-import { strength } from './../engine/odds.js';
-import { clamp, B, flag, statsText } from './../engine/stats.js';
-import { episodes } from './../data/episodes.js';
+import { o, buff, qChoice, q, xp } from './../engine/options.ts';
+import { strength } from './../engine/odds.ts';
+import { clamp, B, flag, statsText } from './../engine/stats.ts';
+import { episodesByYear, evaluateCausality } from './../data/episodes.ts';
 function* extraScene(s, parent, t) {
-  const [title, ...acts] = episodes[t],
-    cards = [];
-  for (const [label, n, d, set] of acts) {
+  const spec = episodesByYear[t];
+  if (!spec) return;
+  const cards = [];
+  for (const action of spec.actions) {
+    const { label, person: n, reward: d, change: set, causality } = action;
     if ((n === '萧炎' && s.enmity) || (set?.peace && s.enmity) || (set?.yunProof && s.yunProof))
       continue;
+    const causal = evaluateCausality(s, causality);
     const chance = clamp(
-      62 +
-        strength(s) * 3 +
-        (s.bonds[n] || 0) / 3 +
-        (s.dragonFavor && n === '紫妍' ? 15 : 0) +
-        (s.snakePact && n === '美杜莎' ? 10 : 0) +
-        (s.hanTrail && t === 10 ? 10 : 0),
+      62 + strength(s) * 3 + (s.bonds[n] || 0) / 3 + causal.bonus,
       45,
       96,
     );
@@ -29,13 +27,14 @@ function* extraScene(s, parent, t) {
           '% 成事 · ' +
           n +
           '情分＋30' +
+          (causal.notes.length ? ' · 因果：' + causal.notes.join('、') : '') +
           (set?.peace ? ' · 成功则退还赌注' : ''),
       ),
     );
   }
   if (!cards.length) return;
   cards.push(buff('留在原地，静观其变', { armor: 1 }));
-  const pick = yield qChoice('side36' + t, title, cards, parent, '支线抉择 · 境界与交情影响成功率');
+  const pick = yield qChoice('side36' + t, spec.title, cards, parent, '支线抉择 · 境界与交情影响成功率');
   if (!pick.f.next) return;
   const { person, reward, change, chance } = pick.f;
   const set = { ...change };

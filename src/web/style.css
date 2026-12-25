@@ -492,6 +492,27 @@ body {
   height: 12px;
   accent-color: #8fc8ac;
 }
+.combat-intent {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #80684c;
+  color: #f4dfba;
+  background: #3d3126;
+}
+.combat-intent.windup {
+  color: #ffe3c7;
+  background: #6f2e1f;
+  border-color: #ff9c5a;
+}
+.combat-intent.recover {
+  color: #c8f7df;
+  background: #20483d;
+  border-color: #70d6a8;
+}
 .combat-warning {
   animation: combat-warning-pulse 900ms ease-in-out infinite alternate;
 }
@@ -564,12 +585,17 @@ body {
   overflow: hidden;
   border-radius: 8px;
 }
-.desert-map svg {
+.desert-map svg,
+.desert-map canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+.desert-map.pixi-ready svg,
+.desert-map.pixi-ready .desert-walker {
+  display: none;
 }
 .modal-card .desert-node {
   position: absolute;
@@ -582,6 +608,68 @@ body {
   border: 1px solid #a1845a;
   color: #fff0cc;
   white-space: nowrap;
+}
+.desert-node.reachable {
+  border-color: #ffe39a;
+  box-shadow: 0 0 0 1px #ffdf8c55, 0 2px 8px #00000066;
+}
+.combat-elite {
+  color: #ffd580;
+}
+.academy-scene {
+  border: 1px solid #6faea5;
+  border-radius: 12px;
+  padding: 10px;
+  background: #1a242c;
+}
+.academy-map {
+  position: relative;
+  aspect-ratio: 336/264;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.academy-map svg,
+.academy-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.academy-map.pixi-ready svg,
+.academy-map.pixi-ready .desert-walker {
+  display: none;
+}
+.modal-card .academy-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  padding: 3px 5px;
+  min-height: 30px;
+  min-width: 0;
+  background: #1d2f3a;
+  border: 1px solid #6ca8a1;
+  color: #e2f5f0;
+  white-space: nowrap;
+}
+.academy-node.current {
+  border: 2px solid #9ef5df;
+  background: #225457;
+}
+.academy-node.visited::after {
+  content: ' ·';
+  color: #ffd98f;
+}
+.academy-node.reachable {
+  border-color: #ffe39a;
+  box-shadow: 0 0 0 1px #ffdf8c55, 0 2px 8px #00000066;
+}
+.academy-node.fire {
+  box-shadow: 0 0 12px #ed6d2555;
+}
+.academy-scene > button {
+  width: 100%;
+  min-height: 42px;
 }
 .desert-node.current {
   border: 2px solid #fff2b5;

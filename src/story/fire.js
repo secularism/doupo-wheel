@@ -1,7 +1,7 @@
 import { have } from './birth.js';
-import { q, xp, buff, o, die } from './../engine/options.js';
+import { q, xp, buff, o, die } from './../engine/options.ts';
 import { availableFire, mergeLotus } from './alchemy.js';
-import { B, L, statsText, flag, seq } from './../engine/stats.js';
+import { B, L, statsText, flag, seq } from './../engine/stats.ts';
 function* fire(s, parent, specific = '') {
   if (
     B(s) ||

@@ -1,6 +1,6 @@
 import { bonded } from './lineage.js';
-import { q, skill, xp, buff, qChoice, o, die } from './../engine/options.js';
-import { H, learnt } from './../engine/stats.js';
+import { q, skill, xp, buff, qChoice, o, die } from './../engine/options.ts';
+import { H, learnt } from './../engine/stats.ts';
 // 3.6 · 因果与支线。事件均通过原有的 apply / commit 结算。
 const marks = {
   丹心: { sense: 2 },

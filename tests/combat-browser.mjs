@@ -2,8 +2,8 @@ import { chromium } from 'playwright-core';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { CURRENT_SAVE_KEY } from '../src/platform/vault.js';
-import { decode } from '../src/platform/save.js';
+import { CURRENT_SAVE_KEY } from '../src/platform/vault.ts';
+import { decode } from '../src/platform/save.ts';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }),

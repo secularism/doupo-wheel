@@ -1,8 +1,8 @@
 import { fire } from './fire.js';
-import { strength } from './../engine/odds.js';
+import { strength } from './../engine/odds.ts';
 import { materials } from './alchemy.js';
-import { B } from './../engine/stats.js';
-import { buff, xp, o, qChoice, q } from './../engine/options.js';
+import { B } from './../engine/stats.ts';
+import { buff, xp, o, qChoice, q } from './../engine/options.ts';
 function* bazaar(s, parent) {
   const price = s.bonds.雅妃 >= 25 ? 12 : 18;
   const options = [

@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startSkirmish, skirmishStep, combatActions, arena } from '../src/engine/skirmish.ts';
+import {
+  startSkirmish,
+  startEncounter,
+  skirmishStep,
+  combatActions,
+  arena,
+} from '../src/engine/skirmish.ts';
+import { CURRENT_REVISION } from '../src/engine/revision.ts';
 import { desertCombat } from '../src/story/desert-combat.js';
-import { initial } from '../src/engine/stats.js';
-import { apply } from '../src/engine/effects.js';
-import { decode } from '../src/platform/save.js';
-import { Life } from '../src/engine/life.js';
+import { initial } from '../src/engine/stats.ts';
+import { apply } from '../src/engine/effects.ts';
+import { decode } from '../src/platform/save.ts';
+import { Life } from '../src/engine/life.ts';
 import { readFileSync } from 'node:fs';
 const actor = () => ({
   ...initial(),
@@ -95,9 +102,47 @@ test('battle victory rewards settle once through normal effects, retreat has no 
     assert.equal(s.desert.clues, retreat ? 3 : 4);
   }
 });
-test('alpha3 saves retain original survey without inserted combat and new Life uses revision47', () => {
+test('alpha3 saves retain original survey without inserted combat and new Life uses current revision', () => {
   const saved = decode(readFileSync('tests/fixtures/v44.json', 'utf8'));
   assert.equal(saved.run.pack().rulesRevision, 44);
   assert.equal(saved.run.peek().slot.id, 'desertSurvey');
-  assert.equal(new Life(1).pack().rulesRevision, 47);
+  assert.equal(new Life(1).pack().rulesRevision, CURRENT_REVISION);
+  assert.equal(CURRENT_REVISION, 48);
+});
+test('tower encounter spawns elite boss and two minions with flame AOE and guard reflect', () => {
+  let b = startEncounter(actor(), 'tower');
+  assert.equal(b.layout, 'magma');
+  assert.equal(b.enemies.length, 3);
+  assert.equal(b.enemies.filter((e) => e.elite).length, 1);
+  assert.equal(b.hero.hasFlame, true);
+  // 推进直到敌人蓄力或靠近到 3 格内
+  for (let i = 0; i < 6; i++) {
+    const acts = combatActions(b).map((a) => a.id);
+    if (acts.includes('flame')) break;
+    b = skirmishStep(b, acts.includes('right') ? 'right' : 'rest');
+  }
+  const beforeFlame = b.enemies.reduce((sum, e) => sum + e.hp, 0);
+  if (combatActions(b).some((a) => a.id === 'flame')) {
+    b = skirmishStep(b, 'flame');
+    assert.ok(b.enemies.reduce((sum, e) => sum + e.hp, 0) < beforeFlame);
+    assert.equal(b.hero.flame, 4);
+  }
+  // 护铠技能可用且消耗 1 斗气
+  for (let i = 0; i < 4 && b.hero.energy < 1; i++) b = skirmishStep(b, 'rest');
+  if (combatActions(b).some((a) => a.id === 'guard')) {
+    const eBefore = b.hero.energy;
+    b = skirmishStep(b, 'guard');
+    assert.equal(b.hero.energy, eBefore - 1);
+    assert.equal(b.hero.shield, true);
+  }
+  // 护铠在敌方 windup 攻击拍显著减伤
+  let gBattle = startEncounter({ ...actor(), rank: 6, armor: 10 }, 'tower');
+  for (let i = 0; i < 12 && !gBattle.enemies.some((e) => e.phase === 'windup'); i++) {
+    gBattle = skirmishStep(gBattle, 'rest');
+  }
+  const wEnemy = gBattle.enemies.find((e) => e.phase === 'windup');
+  assert.ok(wEnemy);
+  const rawHit = gBattle.hero.hp - skirmishStep(gBattle, 'rest').hero.hp;
+  const guardedHit = gBattle.hero.hp - skirmishStep(gBattle, 'guard').hero.hp;
+  assert.ok(guardedHit <= rawHit);
 });

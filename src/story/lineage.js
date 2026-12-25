@@ -1,10 +1,10 @@
 import { rival } from './rival.js';
 import { grievance } from './war.js';
 import { method, art } from './treasure.js';
-import { strength, peak } from './../engine/odds.js';
+import { strength, peak } from './../engine/odds.ts';
 import { fire } from './fire.js';
-import { B, L, H, need, realm, S, str } from './../engine/stats.js';
-import { q, xp, buff, o, die } from './../engine/options.js';
+import { B, L, H, need, realm, S, str } from './../engine/stats.ts';
+import { q, xp, buff, o, die } from './../engine/options.ts';
 function* ring(s, parent) {
   const v = yield q(
     'ringWake',

@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { decode } from '../src/platform/save.js';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
+import { decode } from '../src/platform/save.ts';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
 const life = decode(await readFile('dist/demos/desertCombat.json', 'utf8')).run;
 for (let i = 0; i < 48 && life.peek().slot.id === 'desertCombat'; i++) {
   const p = life.peek(),

@@ -1,4 +1,4 @@
-import { buff, field, qChoice } from '../engine/options.js';
+import { buff, field, qChoice } from '../engine/options.ts';
 export function* prologue(s, random) {
   const start = yield qChoice(
     'mode',

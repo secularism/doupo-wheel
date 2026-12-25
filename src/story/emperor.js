@@ -1,12 +1,12 @@
 import { art } from './treasure.js';
 import { evolution, beastMilestone, special } from './beasts.js';
 import { ordeal } from './trials.js';
-import { peak, trialChance, explainOdds } from './../engine/odds.js';
+import { peak, trialChance, explainOdds } from './../engine/odds.ts';
 import { upperStory } from './upper.js';
 import { finish, parting, elite } from './milestones.js';
-import { q, buff, o, qChoice, die, xp } from './../engine/options.js';
+import { q, buff, o, qChoice, die, xp } from './../engine/options.ts';
 import { imperialWar, ancientReturn } from './war.js';
-import { H, B, flag, need, yearsLeft, cn, L, large, capRank } from './../engine/stats.js';
+import { H, B, flag, need, yearsLeft, cn, L, large, capRank } from './../engine/stats.ts';
 import { bonded } from './lineage.js';
 function* afterThrone(s, parent) {
   if (s.year === 21 && s.oath && bonded(s) && H.canon(s)) yield* imperialWar(s, parent);

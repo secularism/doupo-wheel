@@ -1,7 +1,7 @@
 import { mini } from '../scripts/mini.mjs';
 import { runInNewContext } from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import { Life } from '../src/engine/life.js';
+import { Life } from '../src/engine/life.ts';
 import { oldSchool } from '../scripts/school.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';

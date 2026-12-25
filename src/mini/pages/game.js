@@ -1,9 +1,9 @@
 import { houseReport } from '../../story/school.js';
-import { Session } from '../../engine/session.js';
-import { Life } from '../../engine/life.js';
-import { realm, titleAt } from '../../engine/stats.js';
-import { lineageOf } from '../../engine/heritage.js';
-import { worldReport } from '../../engine/world.js';
+import { Session } from '../../engine/session.ts';
+import { Life } from '../../engine/life.ts';
+import { realm, titleAt } from '../../engine/stats.ts';
+import { lineageOf } from '../../engine/heritage.ts';
+import { worldReport } from '../../engine/world.ts';
 import { sectors, drawFace } from '../../render/wheel.js';
 const key = 'wheel.mini.41';
 Page({

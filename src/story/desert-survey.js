@@ -1,94 +1,52 @@
-import { qChoice, o } from '../engine/options.js';
-import { desertSite, desertNeighbors } from '../data/desert-atlas.js';
+// @ts-check
+import { qChoice, o } from '../engine/options.ts';
+import { desertSurveySpecs, desertSite, desertNeighbors } from '../data/desert-atlas.ts';
 import { timeline } from './timeline.js';
 import { desertCombat } from './desert-combat.js';
 
+/**
+ * @import { GameState, DesertState, OptionEffect, EventSlot, OptionItem } from '../engine/types.ts'
+ * @typedef {GameState & { desert: DesertState, herbs: number, elixirs: number }} PreparedState
+ * @typedef {PreparedState & { desert: Required<Pick<DesertState, 'node' | 'water' | 'moves' | 'visited'>> }} SurveyState
+ */
+
+/** @param {PreparedState} s @param {Partial<DesertState>} patch */
 const update = (s, patch) => ({ desert: { ...s.desert, ...patch } });
+/** @param {PreparedState} s @param {string} action @param {Partial<DesertState>} patch */
 const used = (s, action, patch = {}) =>
   update(s, { claimed: [...(s.desert.claimed || []), action], ...patch });
+/** @param {SurveyState} s */
 export function surveyActions(s) {
   const d = s.desert,
     actions = [];
-  const add = (key, label, f, desc, patch = {}) => {
-    if (!d.claimed?.includes(key)) actions.push(o(label, { ...f, set: used(s, key, patch) }, 1, desc));
-  };
-  if (d.node === 'town')
-    add(
-      'promise',
-      '与青鳞约定保留撤离通路',
-      { ties: { 青鳞: 8 } },
-      '听取地下气流的方向，线索＋1，记下保护平民的承诺',
-      { clues: d.clues + 1, promise: true },
-    );
-  if (d.node === 'market')
-    add(
-      'map',
-      '请海波东校对古图',
-      { ties: { 海波东: 5 } },
-      '核对一处变更的水路，线索＋1。老人提醒你先寻找出口',
-      { clues: d.clues + 1 },
-    );
-  if (d.node === 'ruins')
-    add('well', '调查古井水痕', {}, '辨明岩层走向，线索＋1，取得可供回看的一条调查记录', {
-      clues: d.clues + 1,
-    });
-  if (d.node === 'caravan' && s.silver >= 6)
-    add('supplies', '购买备用清水', { d: { silver: -6 } }, '消耗6商金，饮水＋4。每次行走消耗1份饮水', {
-      water: d.water + 4,
-    });
-  if (d.node === 'caravan')
-    add(
-      'convoy',
-      '护送落单行商进入营地',
-      { d: { silver: 4 } },
-      '取得4商金，确认古河一行人的行踪，线索＋1',
-      { clues: d.clues + 1 },
-    );
-  if (d.node === 'oasis')
-    add('spring', '补满清水，辨认两族足迹', {}, '饮水＋5，线索＋1。泉边旧伤痕说明这条路也用于撤离', {
-      water: d.water + 5,
-      clues: d.clues + 1,
-    });
-  if (d.node === 'outpost')
-    add(
-      'pact',
-      '向哨兵承诺不封锁平民退路',
-      { ties: { 美杜莎: 8 } },
-      '蛇人向导指出旧入口，线索＋1，蛇人族路线成功率额外＋5个百分点',
-      { clues: d.clues + 1, pact: true },
-    );
-  if (d.node === 'gorge')
-    add('wind', '循峡风辨认回路', {}, '线索＋2；护持不足时留下1层暗伤。行动前可在祭坛使用药物', {
-      clues: d.clues + 2,
-    });
-  // 风口的代价与后面的预览由同一份效果结算。
-  if (d.node === 'gorge' && d.prepared < 2) {
-    const item = actions.find((a) => a.label === '循峡风辨认回路');
-    if (item) item.f.d = { scars: 1 };
+  for (const spec of desertSurveySpecs) {
+    const { key, node, label, desc, cost } = spec;
+    if (node !== d.node || d.claimed?.includes(key)) continue;
+    if (cost && !(s[cost.resource] >= cost.amount)) continue;
+    if (spec.minPrepared && !(d.prepared >= spec.minPrepared)) continue;
+
+    /** @type {Partial<DesertState>} */
+    const patch = {};
+    if (spec.water) patch.water = d.water + spec.water;
+    if (spec.clues) patch.clues = d.clues + spec.clues;
+    if (spec.prepared) patch.prepared = d.prepared + spec.prepared;
+    if (spec.flag) patch[spec.flag] = true;
+
+    /** @type {OptionEffect} */
+    const f = {};
+    if (spec.ties) f.ties = { ...spec.ties };
+    if (spec.xp) f.xp = spec.xp;
+    if (spec.silver) f.d = { silver: spec.silver };
+    if (cost) f.d = { [cost.resource]: -cost.amount };
+    if (f.d && spec.heal && s.scars > 0) f.d.scars = -spec.heal;
+    f.set = used(s, key, patch);
+    if (spec.scarBelow !== undefined && d.prepared < spec.scarBelow) f.d = { scars: 1 };
+    actions.push(o(label, f, 1, desc));
   }
-  if (d.node === 'lava' && d.prepared >= 2)
-    add('lava', '观察岩浆排热方向', { xp: 12 }, '线索＋2，修为＋12。需要至少2点护持', {
-      clues: d.clues + 2,
-    });
-  if (d.node === 'shrine' && s.herbs >= 1)
-    add(
-      'medicine',
-      '用灵草重新调配护脉药液',
-      { d: { herbs: -1, ...(s.scars > 0 ? { scars: -1 } : {}) } },
-      '消耗1灵草，护持＋1，有暗伤时消去1层。与初始准备可以叠加',
-      { prepared: d.prepared + 1 },
-    );
-  if (d.node === 'shrine' && s.elixirs >= 1)
-    add(
-      'pill',
-      '服用灵丹稳定经脉',
-      { d: { elixirs: -1, ...(s.scars > 0 ? { scars: -1 } : {}) } },
-      '消耗1灵丹，护持＋2，有暗伤时消去1层',
-      { prepared: d.prepared + 2 },
-    );
   return actions;
 }
 
+/** @param {SurveyState} s */
 export function surveyNotes(s) {
   const d = s.desert;
   const notes = [
@@ -103,6 +61,11 @@ export function surveyNotes(s) {
   return notes.join('\n');
 }
 
+/**
+ * @param {PreparedState} s
+ * @param {number} parent
+ * @returns {Generator<EventSlot, boolean, OptionItem & { round: number }>}
+ */
 export function* desertSurvey(s, parent) {
   let anchor = parent;
   s.desert = {
@@ -115,7 +78,8 @@ export function* desertSurvey(s, parent) {
     claimed: [],
   };
   while (!s.ended && s.desert.stage === 'survey') {
-    const d = s.desert;
+    const current = /** @type {SurveyState} */ (s);
+    const d = current.desert;
     if (s.year !== 2 || d.moves >= 14) {
       yield qChoice(
         'desertWindow',
@@ -155,7 +119,7 @@ export function* desertSurvey(s, parent) {
       );
       return false;
     }
-    const node = desertSite(d.node);
+    const node = /** @type {import('../engine/types.ts').DesertSite} */ (desertSite(d.node));
     const options = [
       d.node === 'gorge' &&
         !d.guard &&
@@ -165,7 +129,7 @@ export function* desertSurvey(s, parent) {
           1,
           '进入可操作遭遇战，移动、攻击、冲击与闪避逐拍结算。胜利得修为20、灵草2、线索1；败退留暗伤1、防御－2，可从西侧无损退出',
         ),
-      ...surveyActions(s),
+      ...surveyActions(current),
       ...desertNeighbors(d.node).map(({ site, days }) =>
         o(
           '行走至' + site.name,
@@ -204,7 +168,7 @@ export function* desertSurvey(s, parent) {
       node.name + ' · ' + (node.person ? '会面与调查' : '实地调查'),
       options,
       anchor,
-      node.text + '\n' + surveyNotes(s),
+      node.text + '\n' + surveyNotes(current),
     );
     card.scene = { type: 'desert', node: d.node };
     const year = s.year;

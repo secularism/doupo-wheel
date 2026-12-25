@@ -1,5 +1,5 @@
-import { Life } from '../src/engine/life.js';
-import { lineageOf, validLineage } from '../src/engine/heritage.js';
+import { Life } from '../src/engine/life.ts';
+import { lineageOf, validLineage } from '../src/engine/heritage.ts';
 import { oldSchool } from './school.js';
 import assert from 'node:assert/strict';
 const original = oldSchool();

@@ -1,7 +1,7 @@
 import { soulLimit, pillLimit } from './treasure.js';
 import { trades, roads, formulas } from '../data/letters.js';
-import { o, buff, q, qChoice, skill, die } from '../engine/options.js';
-import { B, statsText, learnt } from '../engine/stats.js';
+import { o, buff, q, qChoice, skill, die } from '../engine/options.ts';
+import { B, statsText, learnt } from '../engine/stats.ts';
 const stories = { ...trades, ...roads };
 const record = (s, patch) => ({ set: { letters: { ...s.letters, ...patch } } });
 const keys = Object.keys(roads);

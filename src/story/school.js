@@ -1,5 +1,5 @@
-import { q, qChoice, buff } from '../engine/options.js';
-import { clamp } from '../engine/stats.js';
+import { q, qChoice, buff } from '../engine/options.ts';
+import { clamp } from '../engine/stats.ts';
 const bounded = (n) => clamp(n, 0, 100);
 function change(h, power, trust, text, patch = {}) {
   return {

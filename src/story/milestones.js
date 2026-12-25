@@ -1,9 +1,9 @@
-import { sacred } from './../engine/odds.js';
+import { sacred } from './../engine/odds.ts';
 import { vocations } from './../data/vocations.js';
 import { toxic } from './alchemy.js';
-import { flag, snake, J, B, learnt, str, realm, S, cn, H } from './../engine/stats.js';
+import { flag, snake, J, B, learnt, str, realm, S, cn, H } from './../engine/stats.ts';
 import { fire } from './fire.js';
-import { q, qChoice, buff, xp, o, die, skill } from './../engine/options.js';
+import { q, qChoice, buff, xp, o, die, skill } from './../engine/options.ts';
 import { method, treasure, art, soul, pill } from './treasure.js';
 function* elite(s, parent) {
   if (s.rank === 1 && !s.method) yield* method(s, parent);

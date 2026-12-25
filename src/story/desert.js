@@ -1,5 +1,5 @@
-import { learnt } from '../engine/stats.js';
-import { qChoice, q, o, buff } from '../engine/options.js';
+import { learnt } from '../engine/stats.ts';
+import { qChoice, q, o, buff } from '../engine/options.ts';
 import { desertSurvey } from './desert-survey.js';
 
 const fireName = '青莲地心火';

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { initial } from '../src/engine/stats.js';
-import { apply } from '../src/engine/effects.js';
+import { initial } from '../src/engine/stats.ts';
+import { apply } from '../src/engine/effects.ts';
 import { itinerary, visit, localPeople, routeOptions } from '../src/story/itinerary.js';
-import { decode, encode } from '../src/platform/save.js';
-import { Session } from '../src/engine/session.js';
+import { decode, encode } from '../src/platform/save.ts';
+import { Session } from '../src/engine/session.ts';
 import { explore } from '../src/story/explore.js';
 
 const state = (extra = {}) => ({ ...initial(), year: 0, age: 18, region: '加玛', rank: 1, ...extra });

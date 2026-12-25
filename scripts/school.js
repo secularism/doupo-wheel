@@ -1,4 +1,4 @@
-import { Life } from '../src/engine/life.js';
+import { Life } from '../src/engine/life.ts';
 export function oldSchool(Engine = Life) {
   const l = new Engine(1);
   while (!l.state.ended) {

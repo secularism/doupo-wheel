@@ -1,5 +1,5 @@
-import { qChoice, q, o, buff, die } from '../engine/options.js';
-import { need, learnt } from '../engine/stats.js';
+import { qChoice, q, o, buff, die } from '../engine/options.ts';
+import { need, learnt } from '../engine/stats.ts';
 export function expeditionOdds(s) {
   const success = s.difficulty === '闲游' ? 70 : s.difficulty === '逆境' ? 45 : 55;
   const fatal = s.difficulty === '闲游' ? 5 : s.difficulty === '逆境' ? 25 : 15;

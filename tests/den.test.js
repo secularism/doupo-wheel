@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
-import { initial, W } from '../src/engine/stats.js';
-import { apply } from '../src/engine/effects.js';
-import { decode, revision } from '../src/platform/save.js';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
+import { initial, W } from '../src/engine/stats.ts';
+import { apply } from '../src/engine/effects.ts';
+import { decode, revision } from '../src/platform/save.ts';
 import { den, denAction, denReport } from '../src/story/den.js';
 import { bloodEcho } from '../src/data/den.js';
-import { endingReason } from '../src/engine/longevity.js';
+import { endingReason } from '../src/engine/longevity.ts';
 function actor() {
   return {
     ...initial(),

@@ -11,7 +11,7 @@ try {
 }
 if (exists) throw Error('4.0 compatibility snapshot already exists. It must not be regenerated.');
 const result = await build({
-  entryPoints: ['src/engine/index.js'],
+  entryPoints: ['src/engine/index.ts'],
   bundle: true,
   write: false,
   format: 'esm',

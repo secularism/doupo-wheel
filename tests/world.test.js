@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WheelLife as v37 } from '../src/compat/v37.js';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
-import { apply } from '../src/engine/effects.js';
-import { initial, H } from '../src/engine/stats.js';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
+import { apply } from '../src/engine/effects.ts';
+import { initial, H } from '../src/engine/stats.ts';
 import { timeline } from '../src/story/timeline.js';
-import { encode, decode } from '../src/platform/save.js';
+import { encode, decode } from '../src/platform/save.ts';
 const step = (s, set) => apply(s, { f: { set } });
 test('第22年按异火与盟友判定，延迟几年也不能自动翻盘', () => {
   const normal = step(initial(), { year: 22 });
@@ -85,7 +85,7 @@ test('单局客户端与网页地图选择进入相同结算，五条路线可�
   }
 });
 import { oldSchool } from '../scripts/school.js';
-import { lineageOf } from '../src/engine/heritage.js';
+import { lineageOf } from '../src/engine/heritage.ts';
 import { explore } from '../src/story/explore.js';
 test('两世传承与古祠奖励只可领取一次', () => {
   const old = oldSchool();

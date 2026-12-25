@@ -24,4 +24,4 @@
 
 没有真机 Android 或微信环境验收。微信开发者工具只做 WXML、WXSS 编译和 Node 模拟接口验证。世界线目前重点覆盖四位配角，后续可继续扩展更多人物、可行走地图和真正的 3D 场景。
 
-旧门字段 oldSect 与出身家族 house 分离。src/story/school.js 负责会盟与年份推演，src/engine/heritage.js 负责跨世数据和校验。构建先由 scripts/demos.mjs 生成样例，再将七份 JSON 嵌入 HTML。
+旧门字段 oldSect 与出身家族 house 分离。src/story/school.js 负责会盟与年份推演，src/engine/heritage.ts 负责跨世数据和校验。构建先由 scripts/demos.mjs 生成样例，再将七份 JSON 嵌入 HTML。

@@ -2,9 +2,10 @@ import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY } from '../src/platform/vault.js';
-import { Life } from '../src/engine/life.js';
-import { encode } from '../src/platform/save.js';
+import { CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY } from '../src/platform/vault.ts';
+import { CURRENT_REVISION } from '../src/engine/revision.ts';
+import { Life } from '../src/engine/life.ts';
+import { encode } from '../src/platform/save.ts';
 
 await mkdir('test-results', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -97,7 +98,7 @@ try {
   assert.equal(JSON.parse(await current()).rev, 40);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), PREVIOUS_SAVE_KEY), oldText);
   await page.click('#restart');
-  assert.equal(JSON.parse(await current()).rev, 47);
+  assert.equal(JSON.parse(await current()).rev, CURRENT_REVISION);
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), PREVIOUS_SAVE_KEY), oldText);
   assert.deepEqual(errors, []);
   console.log(

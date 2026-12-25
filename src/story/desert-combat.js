@@ -1,4 +1,4 @@
-import { qChoice, o } from '../engine/options.js';
+import { qChoice, o } from '../engine/options.ts';
 import { startSkirmish, combatActions, skirmishStep } from '../engine/skirmish.ts';
 export function* desertCombat(s, parent) {
   let anchor = parent;

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { Life } from '../src/engine/life.js';
-import { encode, decode } from '../src/platform/save.js';
+import { Life } from '../src/engine/life.ts';
+import { encode, decode } from '../src/platform/save.ts';
 import { WheelLife as frozen } from '../src/compat/v40.js';
-import { SaveVault, CURRENT_SAVE_KEY, RECOVERY_KEY } from '../src/platform/vault.js';
+import { SaveVault, CURRENT_SAVE_KEY, RECOVERY_KEY } from '../src/platform/vault.ts';
 
 const book = { lives: 0, points: 0, marks: [], badges: [], worlds: [], history: [] };
 const save = (seed) => encode(new Life(seed), book, []);

@@ -1,8 +1,8 @@
-import { heroTier } from '../engine/progress.js';
+import { heroTier } from '../engine/progress.ts';
 import { fire } from './fire.js';
-import { str, capRank, clamp, B } from './../engine/stats.js';
-import { strength, force, peak } from './../engine/odds.js';
-import { qChoice, o, buff, xp, q, die } from './../engine/options.js';
+import { str, capRank, clamp, B } from './../engine/stats.ts';
+import { strength, force, peak } from './../engine/odds.ts';
+import { qChoice, o, buff, xp, q, die } from './../engine/options.ts';
 function* rival(s, parent, provoked = false) {
   const t = s.year;
   if (

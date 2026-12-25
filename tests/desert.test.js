@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initial } from '../src/engine/stats.js';
-import { apply } from '../src/engine/effects.js';
+import { initial } from '../src/engine/stats.ts';
+import { apply } from '../src/engine/effects.ts';
 import { desertQuest, desertAftermath, desertChance } from '../src/story/desert.js';
 import { availableFire } from '../src/story/alchemy.js';
-import { Life } from '../src/engine/life.js';
-import { decode } from '../src/platform/save.js';
+import { Life } from '../src/engine/life.ts';
+import { decode } from '../src/platform/save.ts';
 import { readFileSync } from 'node:fs';
 import { planningOptions } from '../src/story/planning.js';
 

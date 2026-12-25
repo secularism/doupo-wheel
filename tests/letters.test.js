@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Life } from '../src/engine/life.js';
-import { Session } from '../src/engine/session.js';
-import { initial } from '../src/engine/stats.js';
-import { apply, consequence } from '../src/engine/effects.js';
-import { decode, encode } from '../src/platform/save.js';
-import { assessment } from '../src/engine/assessment.js';
+import { Life } from '../src/engine/life.ts';
+import { Session } from '../src/engine/session.ts';
+import { initial } from '../src/engine/stats.ts';
+import { apply, consequence } from '../src/engine/effects.ts';
+import { decode, encode } from '../src/platform/save.ts';
+import { assessment } from '../src/engine/assessment.ts';
 import { trades, roads, formulas } from '../src/data/letters.js';
 import { vocations } from '../src/data/vocations.js';
 import { letters, deliver, letterReport, medicineReport } from '../src/story/letters.js';
