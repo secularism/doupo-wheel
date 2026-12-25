@@ -20,6 +20,7 @@ const chapters = new Map([
   [46, '4.1开发版 · 万里驿书'],
   [47, '4.1开发版 · 白耳归山'],
   [48, '4.2 · 焚天内院'],
+  [49, '4.3 · 云岚圣山'],
 ]);
 export const ruleLabel = (rev: number) => chapters.get(rev) ?? String(rev / 10);
 export function revision(run: WheelLifeLike) {

@@ -7,15 +7,28 @@ type Transition = { before: Battle; action: CombatAction | undefined } | null;
 
 function terrain(frame: Frame) {
   const g = new Graphics();
-  const magma = frame.layout === 'magma';
+  const themes: Record<
+    string,
+    { top: number; bot: number; grid: number; line: number; rock: number; rim: number; hi: number; accent: number }
+  > = {
+    canyon: { top: 0x8d6445, bot: 0x39272b, grid: 0xe6bb87, line: 0xeec687, rock: 0x493137, rim: 0xdda679, hi: 0x986852, accent: 0xdeaa79 },
+    magma: { top: 0x6c241f, bot: 0x2c1118, grid: 0xff9457, line: 0xffa06b, rock: 0x2d2428, rim: 0xff8b4d, hi: 0x4b3b3f, accent: 0xffb15c },
+    cloud: { top: 0x2d535f, bot: 0x1a2d38, grid: 0xadf2df, line: 0x9de6d5, rock: 0x364d56, rim: 0xaef2e0, hi: 0x5c7c85, accent: 0xe6fff7 },
+    ruins: { top: 0x3f4a39, bot: 0x261f1e, grid: 0xf0c975, line: 0xe6bc67, rock: 0x463c33, rim: 0xf3ca72, hi: 0x73624d, accent: 0xffdf99 },
+    starfield: { top: 0x2a1f4a, bot: 0x16122c, grid: 0xcab5ff, line: 0xd0a2ff, rock: 0x2f2547, rim: 0xd8a8ff, hi: 0x564180, accent: 0xffe49e },
+    abyss: { top: 0x3b1535, bot: 0x120c21, grid: 0xff7eb3, line: 0xc77dff, rock: 0x271936, rim: 0xff6b9d, hi: 0x4d285c, accent: 0x8ef9f3 },
+  };
+  const pal = themes[frame.layout] || themes.canyon;
+  const lerp = (c1: number, c2: number, t: number) => {
+    const r = Math.round(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
+    const gr = Math.round(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
+    const b = Math.round((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
+    return (r << 16) | (gr << 8) | b;
+  };
   for (let i = 0; i < 48; i++) {
-    g.rect(0, i * 5, 360, 5).fill({
-      color: magma ? (i % 4 === 0 ? 0x6c241f : 0x42181d) : 0xd09558,
-      alpha: magma ? 0.85 - i / 140 : 0.62 - i / 95,
-    });
+    g.rect(0, i * 5, 360, 5).fill(lerp(pal.top, pal.bot, i / 47));
   }
-  if (magma) {
-    // 岩浆裂缝与地底火星
+  if (frame.layout === 'magma') {
     for (const [x1, y1, cx, cy, x2, y2] of [
       [12, 230, 120, 150, 220, 235],
       [160, 8, 220, 110, 355, 86],
@@ -24,12 +37,20 @@ function terrain(frame: Frame) {
       g.moveTo(x1, y1).quadraticCurveTo(cx, cy, x2, y2).stroke({ color: 0xff6e2b, width: 6, alpha: 0.32 });
       g.moveTo(x1, y1).quadraticCurveTo(cx, cy, x2, y2).stroke({ color: 0xffd06e, width: 2, alpha: 0.55 });
     }
-    for (let i = 0; i < 60; i++) {
-      g.circle((i * 137) % 360, (i * 61) % 240, 0.8 + (i % 3) * 0.5).fill({
-        color: i % 2 ? 0xffae4d : 0xff5a2b,
-        alpha: 0.25,
+  } else if (frame.layout === 'cloud') {
+    for (const [cx, cy, rx, ry] of [[80, 60, 72, 18], [260, 185, 88, 22], [180, 120, 64, 16]]) {
+      g.ellipse(cx, cy, rx, ry).fill({ color: 0xe6fff7, alpha: 0.12 });
+    }
+  } else if (frame.layout === 'starfield' || frame.layout === 'abyss') {
+    for (let i = 0; i < 70; i++) {
+      g.circle((i * 137) % 360, (i * 61) % 240, i % 4 === 0 ? 1.6 : 0.85).fill({
+        color: i % 2 ? pal.accent : pal.rim,
+        alpha: 0.35,
       });
     }
+  } else if (frame.layout === 'ruins') {
+    g.circle(180, 120, 64).stroke({ color: 0xffd166, width: 1.8, alpha: 0.28 });
+    g.circle(180, 120, 44).stroke({ color: 0x9ef5df, width: 1.2, alpha: 0.22 });
   } else {
     for (let i = 0; i < 140; i++) {
       g.ellipse((i * 173) % 363, (i * 59) % 241, 1 + (i % 5), 0.8).fill({
@@ -40,26 +61,17 @@ function terrain(frame: Frame) {
   }
   for (const { x, y } of frame.cells) {
     g.roundRect(x * tileSize + 1, y * tileSize + 1, 38, 38, 4)
-      .fill({ color: magma ? 0xff9457 : 0xe6bb87, alpha: magma ? 0.05 : 0.055 })
-      .stroke({ color: magma ? 0xffa06b : 0xeec687, width: 1, alpha: 0.24 });
+      .fill({ color: pal.grid, alpha: 0.055 })
+      .stroke({ color: pal.line, width: 1, alpha: 0.24 });
   }
   for (const rock of frame.rocks) {
     const { x, y } = screenPoint(rock);
-    g.ellipse(x + 2, y + 11, 18, 7).fill({ color: 0x160c11, alpha: 0.62 });
-    if (magma) {
-      g.poly([x - 16, y + 12, x - 11, y - 10, x, y - 17, x + 13, y - 8, x + 16, y + 11, x + 6, y + 15])
-        .fill(0x2d2428)
-        .stroke({ color: 0xff8b4d, width: 1.1 });
-      g.poly([x - 10, y - 9, x, y - 17, x + 7, y - 3, x - 4, y + 6]).fill(0x4b3b3f);
-      g.moveTo(x - 3, y + 9).lineTo(x + 4, y - 2).stroke({ color: 0xffb15c, width: 1.5, alpha: 0.8 });
-    } else {
-      g.poly([x - 17, y + 12, x - 11, y - 8, x + 2, y - 17, x + 15, y - 4, x + 17, y + 11, x + 7, y + 15])
-        .fill(0x493137)
-        .stroke({ color: 0xdda679, width: 1 });
-      g.poly([x - 17, y + 12, x - 11, y - 8, x + 2, y - 17, x + 6, y - 1, x - 5, y + 8]).fill(0x986852);
-      g.poly([x - 11, y - 8, x + 2, y - 17, x + 6, y - 1]).fill(0xdeaa79);
-      g.poly([x + 6, y - 1, x + 15, y - 4, x + 17, y + 11, x + 7, y + 15]).fill(0x684341);
-    }
+    g.ellipse(x + 2, y + 11, 18, 7).fill({ color: 0x0f0b12, alpha: 0.56 });
+    g.poly([x - 16, y + 12, x - 11, y - 9, x + 1, y - 17, x + 14, y - 6, x + 16, y + 11, x + 6, y + 15])
+      .fill(pal.rock)
+      .stroke({ color: pal.rim, width: 1.1 });
+    g.poly([x - 11, y - 9, x + 1, y - 17, x + 7, y - 2, x - 5, y + 7]).fill(pal.hi);
+    g.moveTo(x - 3, y + 9).lineTo(x + 4, y - 2).stroke({ color: pal.accent, width: 1.4, alpha: 0.72 });
   }
   g.poly([4, 125, 15, 114, 15, 121, 29, 121, 29, 129, 15, 129, 15, 136]).fill(0xb9efd2);
   return g;
@@ -97,6 +109,60 @@ function enemySprite(kind: EnemyKind, elite: boolean) {
     g.ellipse(0, 0, 8, 12).fill(0x9e3727).stroke({ color: 0xffb764, width: 2 });
     for (const y of [0, 4, 8]) g.moveTo(-5, y).lineTo(5, y).stroke({ color: 0xe67838, width: 2 });
     for (const x of [-3, 3]) g.circle(x, -6, 1.8).fill(0xffed99);
+    return g;
+  }
+  if (kind === 'cloudBoss' || kind === 'swordElder') {
+    const s = elite ? 1.12 : 0.95;
+    g.ellipse(0, 12 * s, 14 * s, 5 * s).fill({ color: 0x0b161d, alpha: 0.55 });
+    if (elite) g.circle(0, 0, 19).stroke({ color: 0xaef7e2, width: 1.6, alpha: 0.72 });
+    g.poly([-6 * s, -4 * s, 6 * s, -4 * s, 11 * s, 12 * s, -11 * s, 12 * s])
+      .fill(elite ? 0xe6fff7 : 0x5c8b99)
+      .stroke({ color: elite ? 0x62d4c2 : 0xbdebe2, width: 1.4 });
+    g.circle(0, -8 * s, 5.5 * s).fill(0xffdfc4);
+    g.moveTo(-8 * s, 6 * s).lineTo(-18 * s, -12 * s).stroke({ color: 0xbefcf0, width: 2.5 });
+    return g;
+  }
+  if (kind === 'phoenixBoss' || kind === 'ancientSnake' || kind === 'boneGolem') {
+    const s = elite ? 1.15 : 0.95;
+    g.ellipse(0, 12 * s, 15 * s, 5 * s).fill({ color: 0x160f0d, alpha: 0.58 });
+    if (elite) g.circle(0, 0, 19).stroke({ color: 0xffd166, width: 1.7, alpha: 0.75 });
+    const body = kind === 'phoenixBoss' ? 0x6c2c91 : kind === 'ancientSnake' ? 0x2b6e57 : 0x736c62;
+    const trim = kind === 'phoenixBoss' ? 0xffd166 : kind === 'ancientSnake' ? 0x8ef9a9 : 0xe3dac9;
+    if (kind === 'phoenixBoss') {
+      g.poly([-6, -2, -20, -14, -14, 4]).fill({ color: 0xffae4d, alpha: 0.85 });
+      g.poly([6, -2, 20, -14, 14, 4]).fill({ color: 0xffae4d, alpha: 0.85 });
+    }
+    g.poly([-8 * s, 10 * s, -9 * s, -5 * s, 0, -13 * s, 9 * s, -5 * s, 8 * s, 10 * s])
+      .fill(body)
+      .stroke({ color: trim, width: 1.6 });
+    for (const x of [-3, 3]) g.circle(x * s, -5 * s, 1.8).fill(0xfff1a8);
+    return g;
+  }
+  if (kind === 'soulBoss' || kind === 'soulGuard' || kind === 'starPuppet') {
+    const s = elite ? 1.15 : 0.95;
+    g.ellipse(0, 12 * s, 15 * s, 5 * s).fill({ color: 0x0e0a1a, alpha: 0.6 });
+    if (elite) g.circle(0, 0, 19).stroke({ color: 0xd0a2ff, width: 1.8, alpha: 0.75 });
+    const body = kind === 'starPuppet' ? 0x3b407d : 0x1e182e;
+    const trim = kind === 'starPuppet' ? 0xffe08a : 0xc77dff;
+    g.poly([-8 * s, 12 * s, -10 * s, -6 * s, 0, -14 * s, 10 * s, -6 * s, 8 * s, 12 * s])
+      .fill(body)
+      .stroke({ color: trim, width: 1.6 });
+    for (const x of [-3, 3]) g.circle(x * s, -5 * s, 1.8).fill(kind === 'starPuppet' ? 0x8ef9f3 : 0xe0aaff);
+    return g;
+  }
+  if (kind === 'demonBoss' || kind === 'bloodDemon' || kind === 'boneDemon') {
+    const s = elite ? 1.18 : 0.96;
+    g.ellipse(0, 12 * s, 16 * s, 5 * s).fill({ color: 0x0a0410, alpha: 0.64 });
+    if (elite) g.circle(0, 0, 20).stroke({ color: 0xff4d88, width: 1.8, alpha: 0.8 });
+    const body = kind === 'bloodDemon' ? 0x7a1632 : kind === 'boneDemon' ? 0x453b52 : 0x2b0b29;
+    const trim = kind === 'boneDemon' ? 0x8ef9f3 : 0xff6b9d;
+    g.poly([-8 * s, 11 * s, -10 * s, -5 * s, 0, -13 * s, 10 * s, -5 * s, 8 * s, 11 * s])
+      .fill(body)
+      .stroke({ color: trim, width: 1.7 });
+    // 魔角
+    g.moveTo(-4 * s, -10 * s).lineTo(-10 * s, -20 * s).stroke({ color: trim, width: 2.4 });
+    g.moveTo(4 * s, -10 * s).lineTo(10 * s, -20 * s).stroke({ color: trim, width: 2.4 });
+    for (const x of [-3, 3]) g.circle(x * s, -5 * s, 1.9).fill(0xffd6e7);
     return g;
   }
   const scale = kind === 'flameBeast' || elite ? 1.15 : 0.92;
@@ -250,7 +316,12 @@ export function mountBattlefield(
       width: 360,
       height: 240,
       resolution: 2,
-      background: frame.layout === 'magma' ? 0x2d1419 : 0x39242a,
+      background:
+        frame.layout === 'magma' ? 0x2d1419 :
+        frame.layout === 'cloud' ? 0x1a2d38 :
+        frame.layout === 'ruins' ? 0x261f1e :
+        frame.layout === 'starfield' ? 0x16122c :
+        frame.layout === 'abyss' ? 0x120c21 : 0x39242a,
       antialias: true,
     });
     ready = true;

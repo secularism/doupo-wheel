@@ -3,7 +3,21 @@ export { arena };
 
 type Cell = { x: number; y: number };
 type Unit = Cell & { hp: number; max: number };
-export type EnemyKind = 'scorpion' | 'lizard' | 'flameBeast';
+export type EnemyKind =
+  | 'scorpion'
+  | 'lizard'
+  | 'flameBeast'
+  | 'cloudBoss'
+  | 'swordElder'
+  | 'phoenixBoss'
+  | 'ancientSnake'
+  | 'boneGolem'
+  | 'soulBoss'
+  | 'soulGuard'
+  | 'starPuppet'
+  | 'demonBoss'
+  | 'bloodDemon'
+  | 'boneDemon';
 export type EnemyUnit = Unit & {
   id: string;
   name: string;
@@ -40,7 +54,22 @@ type Action = { label: string; description: string } & (
   | { id: 'attack' | 'skill' | 'flame' | 'guard' | 'dodge' | 'rest' | 'escape' }
 );
 export type CombatAction = Action['id'];
-export type EncounterId = 'gorge' | 'tower';
+export type EncounterId = 'gorge' | 'tower' | 'cloud' | 'ruins' | 'starfield' | 'abyss';
+
+export function getActiveBattle(state: {
+  desert?: { battle?: Battle & { settled?: boolean } };
+  academy?: { battle?: Battle & { settled?: boolean } };
+  jiama?: { battle?: Battle & { settled?: boolean } };
+  beastRealm?: { battle?: Battle & { settled?: boolean } };
+  central?: { battle?: Battle & { settled?: boolean } };
+  upperRealm?: { battle?: Battle & { settled?: boolean } };
+}): Battle | undefined {
+  for (const key of ['upperRealm', 'central', 'beastRealm', 'jiama', 'academy'] as const) {
+    const b = state[key]?.battle;
+    if (b && !b.settled) return b;
+  }
+  return state.desert?.battle;
+}
 
 const distance = (a: Cell, b: Cell) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -164,51 +193,69 @@ export function startEncounter(
 ): Battle {
   if (encounter === 'gorge') return startSkirmish(s);
   const diffScale = s.difficulty === '逆境' ? 1.25 : s.difficulty === '闲游' ? 0.8 : 1;
-  const maxHp = 40 + Math.min(34, Math.max(0, s.rank) * 4) + Math.min(14, Math.max(0, s.armor));
+  const maxHp = 42 + Math.min(38, Math.max(0, s.rank) * 4) + Math.min(16, Math.max(0, s.armor));
   const bossBite = Math.round(13 * diffScale);
   const minionBite = Math.round(8 * diffScale);
-  const enemies: EnemyUnit[] = [
-    {
-      id: 'boss',
-      name: '炎蜥统领',
-      kind: 'flameBeast',
-      elite: true,
-      x: 7,
-      y: 2,
-      hp: 36,
-      max: 36,
-      bite: bossBite,
-      phase: 'hunt',
-      aim: null,
+  const configs: Record<
+    Exclude<EncounterId, 'gorge'>,
+    { layout: ArenaLayout; damageBonus: number; log: string; enemies: EnemyUnit[] }
+  > = {
+    tower: {
+      layout: 'magma',
+      damageBonus: 7,
+      log: '天焚塔底岩浆翻涌！精英炎蜥统领率两只火蜥封锁退路。可借余烬催动异火莲华（F）或斗气护铠（G）。',
+      enemies: [
+        { id: 'boss', name: '炎蜥统领', kind: 'flameBeast', elite: true, x: 7, y: 2, hp: 36, max: 36, bite: bossBite, phase: 'hunt', aim: null },
+        { id: 'lizard-a', name: '岩浆火蜥', kind: 'lizard', x: 6, y: 0, hp: 18, max: 18, bite: minionBite, phase: 'hunt', aim: null },
+        { id: 'lizard-b', name: '赤鳞火蜥', kind: 'lizard', x: 7, y: 5, hp: 18, max: 18, bite: minionBite, phase: 'hunt', aim: null },
+      ],
     },
-    {
-      id: 'lizard-a',
-      name: '岩浆火蜥',
-      kind: 'lizard',
-      x: 6,
-      y: 0,
-      hp: 18,
-      max: 18,
-      bite: minionBite,
-      phase: 'hunt',
-      aim: null,
+    cloud: {
+      layout: 'cloud',
+      damageBonus: 8,
+      log: '云岚之巅风卷云涌！云山率两名护宗执事布下剑阵，施展异火莲华（F）与斗气护铠（G）破阵！',
+      enemies: [
+        { id: 'boss', name: '云山', kind: 'cloudBoss', elite: true, x: 7, y: 2, hp: 40, max: 40, bite: bossBite, phase: 'hunt', aim: null },
+        { id: 'elder-a', name: '云岚左执事', kind: 'swordElder', x: 6, y: 0, hp: 20, max: 20, bite: minionBite, phase: 'hunt', aim: null },
+        { id: 'elder-b', name: '云岚右执事', kind: 'swordElder', x: 7, y: 5, hp: 20, max: 20, bite: minionBite, phase: 'hunt', aim: null },
+      ],
     },
-    {
-      id: 'lizard-b',
-      name: '赤鳞火蜥',
-      kind: 'lizard',
-      x: 7,
-      y: 5,
-      hp: 18,
-      max: 18,
-      bite: minionBite,
-      phase: 'hunt',
-      aim: null,
+    ruins: {
+      layout: 'ruins',
+      damageBonus: 9,
+      log: '造化圣殿古碑震动！天妖凰圣子驱使古蟒与骸骨傀儡拦路，善用护铠（G）与异火（F）突围！',
+      enemies: [
+        { id: 'boss', name: '妖凰圣子', kind: 'phoenixBoss', elite: true, x: 7, y: 2, hp: 44, max: 44, bite: Math.round(14 * diffScale), phase: 'hunt', aim: null },
+        { id: 'snake-a', name: '远古天魔蟒', kind: 'ancientSnake', x: 6, y: 0, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+        { id: 'golem-b', name: '骸骨傀儡', kind: 'boneGolem', x: 7, y: 5, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+      ],
     },
-  ];
-  const battle: Battle = {
+    starfield: {
+      layout: 'starfield',
+      damageBonus: 10,
+      log: '三千星域紫焰翻腾！魂殿慕骨老人率铁护法与星炎傀儡设伏，破除魂锁方能镇压星焰！',
+      enemies: [
+        { id: 'boss', name: '慕骨老人', kind: 'soulBoss', elite: true, x: 7, y: 2, hp: 48, max: 48, bite: Math.round(15 * diffScale), phase: 'hunt', aim: null },
+        { id: 'soul-a', name: '魂殿铁护法', kind: 'soulGuard', x: 6, y: 0, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+        { id: 'puppet-b', name: '星炎傀儡', kind: 'starPuppet', x: 7, y: 5, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+      ],
+    },
+    abyss: {
+      layout: 'abyss',
+      damageBonus: 12,
+      log: '魔域裂隙黑雾蔽日！域外天魔帝影携血魔将与骨魔将压境，唯有全力一战守住大千防线！',
+      enemies: [
+        { id: 'boss', name: '天魔帝影', kind: 'demonBoss', elite: true, x: 7, y: 2, hp: 54, max: 54, bite: Math.round(16 * diffScale), phase: 'hunt', aim: null },
+        { id: 'demon-a', name: '血魔将', kind: 'bloodDemon', x: 6, y: 0, hp: 24, max: 24, bite: Math.round(10 * diffScale), phase: 'hunt', aim: null },
+        { id: 'demon-b', name: '骨魔将', kind: 'boneDemon', x: 7, y: 5, hp: 24, max: 24, bite: Math.round(10 * diffScale), phase: 'hunt', aim: null },
+      ],
+    },
+  };
+  const cfg = configs[encounter];
+  const lead = cfg.enemies[0];
+  return {
     tick: 0,
-    layout: 'magma',
+    layout: cfg.layout,
     hero: {
       x: 1,
       y: 3,
@@ -221,14 +268,13 @@ export function startEncounter(
       guard: 0,
       hasFlame: true,
     },
-    enemy: { x: 7, y: 2, hp: 36, max: 36, phase: 'hunt', aim: null },
-    enemies,
-    damage: 7 + Math.min(9, Math.max(0, s.rank)) + Math.min(6, Math.max(0, s.power)),
-    bite: bossBite,
+    enemy: { x: lead.x, y: lead.y, hp: lead.hp, max: lead.max, phase: 'hunt', aim: null },
+    enemies: cfg.enemies,
+    damage: cfg.damageBonus + Math.min(9, Math.max(0, s.rank)) + Math.min(6, Math.max(0, s.power)),
+    bite: lead.bite,
     outcome: null,
-    log: ['天焚塔底岩浆翻涌！精英炎蜥统领率两只火蜥封锁退路。可借余烬催动异火莲华（F）或斗气护铠（G）。'],
+    log: [cfg.log],
   };
-  return battle;
 }
 
 export function combatActions(b: Battle): Action[] {
@@ -369,7 +415,15 @@ export function skirmishStep(previous: Battle, id: CombatAction): Battle {
   if (enemies.every((e) => e.hp === 0)) {
     syncPrimaryEnemy(b);
     b.outcome = 'won';
-    b.log = [...log, layout === 'magma' ? '炎狱众兽溃散，塔底通道暂告清静' : '赤砂蝎倒下，峡口退路畅通'];
+    const victoryText: Record<ArenaLayout, string> = {
+      canyon: '赤砂蝎倒下，峡口退路畅通',
+      magma: '炎狱众兽溃散，塔底通道暂告清静',
+      cloud: '云山败退，云岚之巅风波渐平',
+      ruins: '妖凰圣子与古兽退却，造化圣殿大门开启',
+      starfield: '慕骨老人仓皇遁走，三千星域复归清明',
+      abyss: '天魔帝影溃散，大千防线稳如磐石',
+    };
+    b.log = [...log, victoryText[layout]];
     return b;
   }
 
@@ -410,7 +464,7 @@ export function skirmishStep(previous: Battle, id: CombatAction): Battle {
   syncPrimaryEnemy(b);
   if (h.hp === 0) {
     b.outcome = 'lost';
-    log.push(layout === 'magma' ? '热浪袭体，借玄铁石柱掩护退回封印层' : '经脉受创，借岩壁掩护退回峡口');
+    log.push(layout === 'canyon' ? '经脉受创，借岩壁掩护退回峡口' : '气血不支，借地形掩护暂且撤退');
   }
   if (!b.outcome && b.tick >= 48) {
     b.outcome = 'escaped';

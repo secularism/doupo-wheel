@@ -7,6 +7,7 @@ import { timeline } from './timeline.js';
 import { itinerary, visit, localPeople, routeOptions } from './itinerary.js';
 import { desertQuest } from './desert.js';
 import { academyQuest } from './academy.js';
+import { jiamaQuest } from './jiama.js';
 import { expedition } from './expedition.js';
 
 import { den, denAction } from './den.js';
@@ -82,6 +83,14 @@ export function planningOptions(s) {
         1,
         '进入天焚炼气塔可探索区域地图，挑战多敌人精英战炎狱双卫，获取后续因果助力',
       ),
+    !s.jiama &&
+      (s.region === '加玛' || (s.year != null && s.year >= 0 && s.year <= 9)) &&
+      o(
+        '踏足云岚圣山',
+        { next: 'jiama' },
+        1,
+        '进入加玛帝国可探索区域地图，登云岚之巅迎战云山',
+      ),
   ].filter(Boolean);
 }
 
@@ -108,6 +117,7 @@ export function* planning(s, parent) {
   if (action.f.next === 'expedition') yield* expedition(s, anchor);
   if (action.f.next === 'desert') yield* desertQuest(s, anchor);
   if (action.f.next === 'academy') yield* academyQuest(s, anchor);
+  if (action.f.next === 'jiama') yield* jiamaQuest(s, anchor);
   if (action.f.next === 'itinerary') yield* itinerary(s, anchor);
   if (action.f.next === 'visit') yield* visit(s, anchor);
   if (action.f.next === 'letter') {

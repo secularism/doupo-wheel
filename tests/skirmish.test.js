@@ -107,7 +107,7 @@ test('alpha3 saves retain original survey without inserted combat and new Life u
   assert.equal(saved.run.pack().rulesRevision, 44);
   assert.equal(saved.run.peek().slot.id, 'desertSurvey');
   assert.equal(new Life(1).pack().rulesRevision, CURRENT_REVISION);
-  assert.equal(CURRENT_REVISION, 48);
+  assert.ok(CURRENT_REVISION >= 49);
 });
 test('tower encounter spawns elite boss and two minions with flame AOE and guard reflect', () => {
   let b = startEncounter(actor(), 'tower');

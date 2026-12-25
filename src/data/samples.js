@@ -16,5 +16,7 @@ export const samples = Object.freeze({
   desertCombat: '峡口守卫',
   academySurvey: '内院天焚塔',
   academyCombat: '炎狱双卫',
+  jiamaSurvey: '云岚圣山',
+  jiamaCombat: '云山决战',
   expeditionChoice: '险地探宝',
 });

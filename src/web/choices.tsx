@@ -6,6 +6,8 @@ import type { GameState, PendingTurn } from '../engine/types.ts';
 import { AcademyPanel } from './academy-panel.tsx';
 import { CombatPanel, type CombatTransition } from './combat-panel.tsx';
 import { DesertPanel } from './desert-panel.tsx';
+import { RegionPanel } from './region-panel.tsx';
+import { jiamaRoadCells, jiamaRoads, jiamaSite, jiamaSites } from '../data/jiama-atlas.ts';
 import { OddsList } from './panels.tsx';
 import { fallback, xy } from './terrain.ts';
 import { createValley } from './valley.ts';
@@ -162,6 +164,25 @@ function Choices({
       {showCampVessel && <VesselCanvas state={actor} />}
       {entry.slot.scene?.type === 'desert' && <DesertPanel entry={entry} actor={actor} choose={choose} />}
       {entry.slot.scene?.type === 'academy' && <AcademyPanel entry={entry} actor={actor} choose={choose} />}
+      {entry.slot.scene?.type === 'region' && entry.slot.scene.theme === 'jiama' && (() => {
+        const j = actor.jiama!;
+        const cur = j.node || 'wutan';
+        return (
+          <RegionPanel
+            theme="jiama"
+            regionName="加玛·云岚圣山"
+            statusLine={`加玛·云岚 · ${jiamaSite(cur)!.name}　灵气${j.energy ?? 0}　剑意${j.ward ?? 0}　线索${j.clues}　行程${j.moves ?? 0}/12`}
+            sites={jiamaSites}
+            roads={jiamaRoads}
+            roadCells={(a, b) => jiamaRoadCells(a as never, b as never)}
+            currentNode={cur}
+            visited={j.visited || []}
+            destKey="jiamaTo"
+            entry={entry}
+            choose={choose}
+          />
+        );
+      })()}
       {map && (
         <>
           <div className="travel-info">

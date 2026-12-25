@@ -35,7 +35,13 @@ export class Session {
               weight,
               description: option.desc,
               effect: p.slot.choose ? this.#rules.preview(l.state, option) : undefined,
-              destination: option.f.desertTo || option.f.academyTo,
+              destination:
+                option.f.desertTo ||
+                option.f.academyTo ||
+                option.f.jiamaTo ||
+                option.f.beastTo ||
+                option.f.centralTo ||
+                option.f.upperTo,
               ...(p.slot.choose && option.f.combatAction ? { combatAction: option.f.combatAction } : {}),
             })),
           }

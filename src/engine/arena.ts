@@ -1,4 +1,4 @@
-export type ArenaLayout = 'canyon' | 'magma';
+export type ArenaLayout = 'canyon' | 'magma' | 'cloud' | 'ruins' | 'starfield' | 'abyss';
 
 export const arena = {
   width: 9,
@@ -12,16 +12,46 @@ export const arena = {
   ],
 } as const;
 
-const MAGMA_ROCKS: readonly (readonly [number, number])[] = [
-  [3, 1],
-  [3, 4],
-  [5, 2],
-  [6, 4],
-  [2, 2],
-];
+const LAYOUT_ROCKS: Record<Exclude<ArenaLayout, 'canyon'>, readonly (readonly [number, number])[]> = {
+  magma: [
+    [3, 1],
+    [3, 4],
+    [5, 2],
+    [6, 4],
+    [2, 2],
+  ],
+  cloud: [
+    [3, 1],
+    [3, 3],
+    [5, 2],
+    [5, 4],
+    [2, 4],
+  ],
+  ruins: [
+    [2, 1],
+    [4, 2],
+    [4, 4],
+    [6, 1],
+    [6, 3],
+  ],
+  starfield: [
+    [3, 2],
+    [4, 0],
+    [4, 5],
+    [5, 3],
+    [6, 1],
+  ],
+  abyss: [
+    [2, 2],
+    [3, 4],
+    [5, 1],
+    [6, 3],
+    [4, 2],
+  ],
+};
 
 export function arenaRocks(layout: ArenaLayout = 'canyon'): readonly (readonly [number, number])[] {
-  return layout === 'magma' ? MAGMA_ROCKS : arena.rocks;
+  return layout === 'canyon' ? arena.rocks : LAYOUT_ROCKS[layout];
 }
 
 type Cell = { x: number; y: number };

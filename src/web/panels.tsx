@@ -243,6 +243,19 @@ export function GoalsPanel({
                 }
               />
             ))}
+          {s.jiama &&
+            (s.jiama.stage === 'complete' ? (
+              <Section title="加玛 · 云岚圣山已结">
+                {`结局：${s.jiama.branch || '已离开'}${s.jiama.bossDefeated ? ' · 已击败云山' : ''}`}
+              </Section>
+            ) : (
+              <GoalProgress
+                title="加玛 · 云岚圣山"
+                value={Math.min(2, s.jiama.clues || 0)}
+                max={2}
+                detail={s.jiama.bossDefeated ? '云山已退，可定夺归宿' : '收集线索并登云岚之巅迎战云山'}
+              />
+            ))}
           {s.academy &&
             (s.academy.stage === 'complete' ? (
               <Section title="迦南内院 · 天焚塔已结">
@@ -396,6 +409,11 @@ export function TiesPanel({
   return (
     <>
       {s.oldSect && <Section title="旧门宗谱">{houseReport(s.oldSect)}</Section>}
+      {s.jiama && (
+        <Section title="云岚因果">
+          {[s.jiama.yunAlly ? '云韵善缘已结' : '', s.jiama.xiaoGuard ? '护佑萧家' : '', s.jiama.bossDefeated ? '击败云山' : '', s.jiama.stage === 'complete' ? '圣山已定' : '探索中'].filter(Boolean).join(' · ')}
+        </Section>
+      )}
       {s.academy && (
         <Section title="内院因果">
           {[

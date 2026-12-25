@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Battle, CombatAction } from '../engine/skirmish.ts';
+import { getActiveBattle, type Battle, type CombatAction } from '../engine/skirmish.ts';
 import type { GameState, PendingTurn } from '../engine/types.ts';
 import { arenaFrame, screenPoint, tileSize } from '../render/arena.ts';
 import { mountBattlefield } from './battlefield.ts';
@@ -54,9 +54,7 @@ export function CombatPanel({
   choose: (index: number) => void;
 }) {
   const boardRef = useRef<HTMLDivElement>(null);
-  const battle = (actor.academy?.battle && !actor.academy.battle.settled
-    ? actor.academy.battle
-    : actor.desert!.battle!) as Battle;
+  const battle = getActiveBattle(actor)!;
   const frame = arenaFrame(battle);
   const heroPoint = screenPoint(frame.hero);
   const multiEnemy = frame.enemies.length > 1 || (battle.enemies?.length ?? 0) > 1;
@@ -108,7 +106,9 @@ export function CombatPanel({
   const arenaTitle =
     frame.layout === 'magma'
       ? '天焚炼气塔底战场，方向键或WASD移动，J攻击，K冲击，F异火，G护铠，L闪避，空格调息'
-      : '赤砂峡谷战场，方向键或WASD移动，J攻击，K冲击，L闪避，空格调息';
+      : frame.layout === 'canyon'
+        ? '赤砂峡谷战场，方向键或WASD移动，J攻击，K冲击，L闪避，空格调息'
+        : '精英首领战场，方向键或WASD移动，J攻击，K冲击，F异火，G护铠，L闪避，空格调息';
 
   return (
     <section className="combat-scene">
@@ -132,7 +132,7 @@ export function CombatPanel({
         )}
       </div>
       <div className={'combat-intent ' + headlinePhase}>
-        {frame.layout === 'magma' && anyWindup ? '蓄力预警 · 下拍烈焰扑击' : intent.badge}
+        {frame.layout !== 'canyon' && anyWindup ? '蓄力预警 · 下拍重击' : intent.badge}
       </div>
       <p className="combat-status" aria-live="polite">
         {statusText}
@@ -242,7 +242,7 @@ export function CombatPanel({
       </div>
       <p className="combat-status">{reasonText}</p>
       <p className="combat-status">
-        {frame.layout === 'magma'
+        {frame.layout !== 'canyon'
           ? '橙色格是下一拍攻击范围。方向键/WASD移动，J攻击，K冲击，F异火莲华，G斗气护铠，L闪避。西侧可撤离。'
           : '橙色格是下一拍落钳范围。方向键 / WASD移动，J攻击，K冲击，L闪避。调息恢复1斗气。西侧可撤离，48拍后自动退场。'}
       </p>

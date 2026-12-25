@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { detours, sites } from '../data/exploration.ts';
 import { samples } from '../data/samples.js';
 import { WheelLife as current } from '../engine/index.ts';
+import { getActiveBattle } from '../engine/skirmish.ts';
 import type { BookRecord, PendingTurn, WheelLifeLike } from '../engine/types.ts';
 import { decode, encode, revision, ruleLabel, store } from '../platform/save.ts';
 import { CURRENT_SAVE_KEY, PREVIOUS_SAVE_KEY, RECOVERY_KEY, SaveVault } from '../platform/vault.ts';
@@ -228,9 +229,7 @@ function resolveAction() {
   const previous = entry;
   const option = previous.options[previous.index].option;
   const combat = previous.slot.scene?.type === 'combat';
-  const activeBattle = life.state.academy?.battle && !life.state.academy.battle.settled
-    ? life.state.academy.battle
-    : life.state.desert?.battle;
+  const activeBattle = getActiveBattle(life.state);
   const transition: CombatTransition = combat && activeBattle
     ? { before: structuredClone(activeBattle), action: option.f.combatAction }
     : null;
@@ -246,7 +245,7 @@ function resolveAction() {
   const next = life.peek();
   syncAction(next);
   if (!next) return;
-  const chain = combat || ['plan', 'camp', 'explore', 'roadEvent', 'letters', 'letterPharmacy', 'academySurvey'].includes(previous.slot.id);
+  const chain = combat || ['plan', 'camp', 'explore', 'roadEvent', 'letters', 'letterPharmacy', 'academySurvey', 'jiamaSurvey', 'beastSurvey', 'centralSurvey', 'upperSurvey'].includes(previous.slot.id);
   if (chain && (next.slot.choose || ['craft', 'letterBrew'].includes(next.slot.id))) {
     showDeck();
     showAnswer(option.label);

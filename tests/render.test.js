@@ -33,7 +33,7 @@ test('药鼎网格可脱离浏览器生成，所有面都有材质与有限坐�
 });
 
 test('网页和单局客户端选择一致的历史引擎，拒绝未知版本', () => {
-  for (let rev = 40; rev <= 47; rev++) {
+  for (let rev = 40; rev <= 48; rev++) {
     const { run } = decode(readFileSync('tests/fixtures/v' + rev + '.json', 'utf8'));
     assert.equal(revision(run), rev);
     const session = new Session({ ...run.pack(), rulesRevision: rev });

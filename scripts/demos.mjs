@@ -13,6 +13,8 @@ const wanted = new Set(Object.keys(samples));
 wanted.delete('den');
 wanted.delete('academySurvey');
 wanted.delete('academyCombat');
+wanted.delete('jiamaSurvey');
+wanted.delete('jiamaCombat');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')
@@ -82,7 +84,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => !['letters', 'den', 'academy'].includes(x.option.f.next)).length,
+                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
@@ -147,6 +149,47 @@ const academyCombatText = encode(academyFight, { lives: 0, points: 0, history: [
 assert.deepEqual(decode(academyCombatText).run.state, academyFight.state);
 await writeFile('dist/demos/academyCombat.json', academyCombatText);
 console.log('academyCombat', academyFight.seed, academyFight.count, academyFight.peek().slot.title);
+
+// 生成加玛·云岚圣山地图与云山决战试玩存档。
+let jiamaDemo = null;
+for (let seed = 1; seed <= 300 && !jiamaDemo; seed++) {
+  const l = new Life(seed);
+  while (!l.state.ended && l.count < 160) {
+    const p = l.peek();
+    if (p.slot.id === 'plan' && p.options.some((o) => o.option.f.next === 'jiama')) {
+      l.choose(p.options.findIndex((o) => o.option.f.next === 'jiama'));
+      l.commit();
+      if (l.peek()?.slot.id === 'jiamaSurvey') { jiamaDemo = l; break; }
+    }
+    if (p.slot.choose) {
+      const m = p.options.findIndex((o) => o.option.label.includes('原著同期'));
+      l.choose(p.slot.id === 'mode' && m >= 0 ? m : 0);
+    }
+    l.commit();
+  }
+}
+if (!jiamaDemo) throw new Error('Could not generate jiamaSurvey demo');
+const jiamaText = encode(jiamaDemo, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(jiamaText).run.state, jiamaDemo.state);
+await writeFile('dist/demos/jiamaSurvey.json', jiamaText);
+console.log('jiamaSurvey', jiamaDemo.seed, jiamaDemo.count, jiamaDemo.peek().slot.title);
+
+const jiamaFight = Life.restore(jiamaDemo.pack());
+for (const target of ['forest', 'summit']) {
+  const p = jiamaFight.peek();
+  if (p?.slot.id !== 'jiamaSurvey') break;
+  const idx = p.options.findIndex((o) => o.option.f.jiamaTo === target);
+  if (idx < 0) throw new Error('Missing jiama route to ' + target);
+  jiamaFight.choose(idx);
+  jiamaFight.commit();
+}
+jiamaFight.choose(jiamaFight.peek().options.findIndex((o) => o.option.f.startRegionGuard));
+jiamaFight.commit();
+assert.equal(jiamaFight.peek().slot.id, 'jiamaCombat');
+const jiamaCombatText = encode(jiamaFight, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(jiamaCombatText).run.state, jiamaFight.state);
+await writeFile('dist/demos/jiamaCombat.json', jiamaCombatText);
+console.log('jiamaCombat', jiamaFight.seed, jiamaFight.count, jiamaFight.peek().slot.title);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

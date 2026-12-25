@@ -4,6 +4,7 @@ export type CausalityState = {
   hanTrail?: unknown;
   desert?: { promise?: boolean; pact?: boolean; owner?: string };
   academy?: { bossDefeated?: boolean; sealHeld?: boolean; panmenAlly?: boolean };
+  jiama?: { yunAlly?: unknown; xiaoGuard?: unknown; bossDefeated?: boolean };
 };
 
 export type CausalityHook = {
@@ -15,7 +16,9 @@ export type CausalityHook = {
     | 'desertFlameOwner'
     | 'academyBoss'
     | 'academySeal'
-    | 'academyPanmen';
+    | 'academyPanmen'
+    | 'jiamaYunAlly'
+    | 'jiamaXiaoGuard';
   bonus: number;
   note: string;
 };
@@ -73,8 +76,20 @@ export const episodeSpecs: EpisodeSpec[] = [
     year: 3,
     title: '云岚山 · 风声',
     actions: [
-      { label: '追查云棱与魂殿的往来', person: '云韵', reward: { sense: 1 }, change: { yunProof: true } },
-      { label: '调停两家，提议止战', person: '纳兰嫣然', reward: { armor: 5 }, change: { peace: true } },
+      {
+        label: '追查云棱与魂殿的往来',
+        person: '云韵',
+        reward: { sense: 1 },
+        change: { yunProof: true },
+        causality: [{ flag: 'jiamaYunAlly', bonus: 12, note: '云岚善缘' }],
+      },
+      {
+        label: '调停两家，提议止战',
+        person: '纳兰嫣然',
+        reward: { armor: 5 },
+        change: { peace: true },
+        causality: [{ flag: 'jiamaXiaoGuard', bonus: 10, note: '护佑萧家' }],
+      },
       { label: '陪岩枭试炼药鼎', person: '萧炎', reward: { pass: 3 }, change: { yanDelta: 1 } },
     ],
   },
@@ -246,7 +261,11 @@ export function evaluateCausality(
                   ? Boolean(s.academy?.bossDefeated)
                   : hook.flag === 'academySeal'
                     ? Boolean(s.academy?.sealHeld)
-                    : Boolean(s.academy?.panmenAlly);
+                    : hook.flag === 'academyPanmen'
+                      ? Boolean(s.academy?.panmenAlly)
+                      : hook.flag === 'jiamaYunAlly'
+                        ? Boolean(s.jiama?.yunAlly)
+                        : Boolean(s.jiama?.xiaoGuard);
     if (matched) {
       bonus += hook.bonus;
       notes.push(`${hook.note}+${hook.bonus}%`);

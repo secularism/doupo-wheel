@@ -6,6 +6,22 @@ export type { AcademySite, AcademyActionSpec, AcademyNode } from '../data/academ
 
 export type DesertBattle = Battle & { settled?: boolean };
 export type AcademyBattle = Battle & { settled?: boolean };
+export type RegionBattle = Battle & { settled?: boolean };
+export interface RegionProgress {
+  stage?: 'survey' | 'decision' | 'complete';
+  node?: string;
+  energy?: number;
+  ward?: number;
+  clues: number;
+  moves?: number;
+  visited?: string[];
+  claimed?: string[];
+  bossDefeated?: boolean;
+  branch?: string;
+  battle?: RegionBattle;
+  guard?: Battle['outcome'];
+  [flag: string]: unknown;
+}
 export interface AcademyState {
   stage?: 'survey' | 'decision' | 'complete';
   node?: AcademyNode;
@@ -221,6 +237,10 @@ export interface GameState {
 
   desert?: DesertState;
   academy?: AcademyState;
+  jiama?: RegionProgress;
+  beastRealm?: RegionProgress;
+  central?: RegionProgress;
+  upperRealm?: RegionProgress;
   den?: {
     start: number; home: string; food: number; trust: number; log: string[];
     pact?: boolean; raid?: boolean; art?: string; heir?: boolean; shared?: boolean; done?: boolean;
@@ -286,8 +306,13 @@ export interface OptionEffect {
   finish?: string;
   desertTo?: DesertNode;
   academyTo?: AcademyNode;
+  jiamaTo?: string;
+  beastTo?: string;
+  centralTo?: string;
+  upperTo?: string;
   startGuard?: boolean;
   startTowerGuard?: boolean;
+  startRegionGuard?: boolean;
   combatAction?: CombatAction;
   [storyField: string]: unknown;
 }
@@ -305,7 +330,11 @@ export interface EventSlot {
   why: string;
   choose?: boolean;
   start?: Point;
-  scene?: { type: 'desert'; node: DesertNode } | { type: 'academy'; node: AcademyNode } | { type: 'combat' };
+  scene?:
+    | { type: 'desert'; node: DesertNode }
+    | { type: 'academy'; node: AcademyNode }
+    | { type: 'region'; theme: 'jiama' | 'beast' | 'central' | 'upper'; node: string }
+    | { type: 'combat' };
 }
 export type Story = Generator<EventSlot, void, OptionItem & { round: number }>;
 export interface PendingTurn {
@@ -321,7 +350,7 @@ export interface SessionOptionView {
   weight: number;
   description: string;
   effect?: string;
-  destination?: DesertNode | AcademyNode;
+  destination?: string;
   combatAction?: CombatAction;
 }
 export interface SessionEventView {
