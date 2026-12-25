@@ -9,6 +9,7 @@ import { desertQuest } from './desert.js';
 import { academyQuest } from './academy.js';
 import { jiamaQuest } from './jiama.js';
 import { beastQuest } from './beast-realm.js';
+import { centralQuest } from './central.js';
 import { expedition } from './expedition.js';
 
 import { den, denAction } from './den.js';
@@ -100,6 +101,14 @@ export function planningOptions(s) {
         1,
         '进入兽域远古遗迹地图，赴造化圣殿挑战天妖凰圣子与古兽',
       ),
+    !s.central &&
+      (s.region === '中州' || (s.year != null && s.year >= 8 && s.year <= 18) || s.rank >= 4) &&
+      o(
+        '赴丹塔星域',
+        { next: 'central' },
+        1,
+        '进入中州圣丹城探索地图，赴三千星域迎战慕骨老人与魂殿护法',
+      ),
   ].filter(Boolean);
 }
 
@@ -128,6 +137,7 @@ export function* planning(s, parent) {
   if (action.f.next === 'academy') yield* academyQuest(s, anchor);
   if (action.f.next === 'jiama') yield* jiamaQuest(s, anchor);
   if (action.f.next === 'beastRealm') yield* beastQuest(s, anchor);
+  if (action.f.next === 'central') yield* centralQuest(s, anchor);
   if (action.f.next === 'itinerary') yield* itinerary(s, anchor);
   if (action.f.next === 'visit') yield* visit(s, anchor);
   if (action.f.next === 'letter') {

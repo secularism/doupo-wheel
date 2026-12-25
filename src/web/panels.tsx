@@ -243,6 +243,19 @@ export function GoalsPanel({
                 }
               />
             ))}
+          {s.central &&
+            (s.central.stage === 'complete' ? (
+              <Section title="中州 · 丹塔星域已结">
+                {`结局：${s.central.branch || '已离开'}${s.central.bossDefeated ? ' · 已击败慕骨老人' : ''}`}
+              </Section>
+            ) : (
+              <GoalProgress
+                title="中州 · 丹塔星域"
+                value={Math.min(2, s.central.clues || 0)}
+                max={2}
+                detail={s.central.bossDefeated ? '慕骨已退，可定夺归宿' : '收集线索并赴三千星域伏魔'}
+              />
+            ))}
           {s.beastRealm &&
             (s.beastRealm.stage === 'complete' ? (
               <Section title="兽域 · 龙凰遗迹已结">
@@ -422,6 +435,11 @@ export function TiesPanel({
   return (
     <>
       {s.oldSect && <Section title="旧门宗谱">{houseReport(s.oldSect)}</Section>}
+      {s.central && (
+        <Section title="丹塔因果">
+          {[s.central.yeAlly ? '叶家盟约已结' : '', s.central.soulMap ? '魂殿暗图在手' : '', s.central.bossDefeated ? '击败慕骨老人' : '', s.central.stage === 'complete' ? '星域已定' : '探索中'].filter(Boolean).join(' · ')}
+        </Section>
+      )}
       {s.beastRealm && (
         <Section title="遗迹因果">
           {[s.beastRealm.dragonPact ? '古龙盟约已结' : '', s.beastRealm.palmInsight ? '造化掌意' : '', s.beastRealm.bossDefeated ? '击败妖凰圣子' : '', s.beastRealm.stage === 'complete' ? '造化已定' : '探索中'].filter(Boolean).join(' · ')}

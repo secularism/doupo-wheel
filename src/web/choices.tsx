@@ -9,6 +9,7 @@ import { DesertPanel } from './desert-panel.tsx';
 import { RegionPanel } from './region-panel.tsx';
 import { jiamaRoadCells, jiamaRoads, jiamaSite, jiamaSites } from '../data/jiama-atlas.ts';
 import { beastRoadCells, beastRoads, beastSite, beastSites } from '../data/beast-atlas.ts';
+import { centralRoadCells, centralRoads, centralSite, centralSites } from '../data/central-atlas.ts';
 import { OddsList } from './panels.tsx';
 import { fallback, xy } from './terrain.ts';
 import { createValley } from './valley.ts';
@@ -198,6 +199,25 @@ function Choices({
             currentNode={cur}
             visited={b.visited || []}
             destKey="beastTo"
+            entry={entry}
+            choose={choose}
+          />
+        );
+      })()}
+      {entry.slot.scene?.type === 'region' && entry.slot.scene.theme === 'central' && (() => {
+        const c = actor.central!;
+        const cur = c.node || 'outerCity';
+        return (
+          <RegionPanel
+            theme="central"
+            regionName="中州·丹塔星域"
+            statusLine={`中州·星域 · ${centralSite(cur)!.name}　魂力${c.energy ?? 0}　控火${c.ward ?? 0}　线索${c.clues}　行程${c.moves ?? 0}/12`}
+            sites={centralSites}
+            roads={centralRoads}
+            roadCells={(a, b) => centralRoadCells(a as never, b as never)}
+            currentNode={cur}
+            visited={c.visited || []}
+            destKey="centralTo"
             entry={entry}
             choose={choose}
           />

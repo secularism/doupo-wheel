@@ -20,5 +20,7 @@ export const samples = Object.freeze({
   jiamaCombat: '云山决战',
   beastSurvey: '龙凰遗迹',
   beastCombat: '造化圣殿',
+  centralSurvey: '圣丹星域',
+  centralCombat: '星域伏魔',
   expeditionChoice: '险地探宝',
 });

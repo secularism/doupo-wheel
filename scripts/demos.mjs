@@ -17,6 +17,8 @@ wanted.delete('jiamaSurvey');
 wanted.delete('jiamaCombat');
 wanted.delete('beastSurvey');
 wanted.delete('beastCombat');
+wanted.delete('centralSurvey');
+wanted.delete('centralCombat');
 for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   const l = seed
     ? new Life(seed, seed % 3 ? '' : '丹心', seed % 2 ? '旧山门' : '')
@@ -86,7 +88,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
                 : id === 'desertSurvey'
                   ? surveyChoice(l, p)
                   : (seed * 13 + l.count) %
-                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama', 'beastRealm'].includes(x.option.f.next)).length,
+                    p.options.filter((x) => !['letters', 'den', 'academy', 'jiama', 'beastRealm', 'central'].includes(x.option.f.next)).length,
       );
     l.commit();
   }
@@ -233,6 +235,47 @@ const beastCombatText = encode(beastFight, { lives: 0, points: 0, history: [], m
 assert.deepEqual(decode(beastCombatText).run.state, beastFight.state);
 await writeFile('dist/demos/beastCombat.json', beastCombatText);
 console.log('beastCombat', beastFight.seed, beastFight.count, beastFight.peek().slot.title);
+
+// 生成中州·丹塔星域地图与三千星域伏魔战试玩存档。
+let centralDemo = null;
+for (let seed = 1; seed <= 300 && !centralDemo; seed++) {
+  const l = new Life(seed);
+  while (!l.state.ended && l.count < 200) {
+    const p = l.peek();
+    if (p.slot.id === 'plan' && p.options.some((o) => o.option.f.next === 'central')) {
+      l.choose(p.options.findIndex((o) => o.option.f.next === 'central'));
+      l.commit();
+      if (l.peek()?.slot.id === 'centralSurvey') { centralDemo = l; break; }
+    }
+    if (p.slot.choose) {
+      const m = p.options.findIndex((o) => o.option.label.includes('原著同期'));
+      l.choose(p.slot.id === 'mode' && m >= 0 ? m : 0);
+    }
+    l.commit();
+  }
+}
+if (!centralDemo) throw new Error('Could not generate centralSurvey demo');
+const centralText = encode(centralDemo, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(centralText).run.state, centralDemo.state);
+await writeFile('dist/demos/centralSurvey.json', centralText);
+console.log('centralSurvey', centralDemo.seed, centralDemo.count, centralDemo.peek().slot.title);
+
+const centralFight = Life.restore(centralDemo.pack());
+for (const target of ['pillGuild', 'starDomain']) {
+  const p = centralFight.peek();
+  if (p?.slot.id !== 'centralSurvey') break;
+  const idx = p.options.findIndex((o) => o.option.f.centralTo === target);
+  if (idx < 0) throw new Error('Missing central route to ' + target);
+  centralFight.choose(idx);
+  centralFight.commit();
+}
+centralFight.choose(centralFight.peek().options.findIndex((o) => o.option.f.startRegionGuard));
+centralFight.commit();
+assert.equal(centralFight.peek().slot.id, 'centralCombat');
+const centralCombatText = encode(centralFight, { lives: 0, points: 0, history: [], marks: [], badges: [], worlds: [] }, []);
+assert.deepEqual(decode(centralCombatText).run.state, centralFight.state);
+await writeFile('dist/demos/centralCombat.json', centralCombatText);
+console.log('centralCombat', centralFight.seed, centralFight.count, centralFight.peek().slot.title);
 
 function surveyChoice(l, p) {
   const d = l.state.desert;

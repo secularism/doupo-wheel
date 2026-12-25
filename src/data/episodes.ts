@@ -6,6 +6,7 @@ export type CausalityState = {
   academy?: { bossDefeated?: boolean; sealHeld?: boolean; panmenAlly?: boolean };
   jiama?: { yunAlly?: unknown; xiaoGuard?: unknown; bossDefeated?: boolean };
   beastRealm?: { dragonPact?: unknown; bossDefeated?: boolean };
+  central?: { yeAlly?: unknown; soulMap?: unknown; bossDefeated?: boolean };
 };
 
 export type CausalityHook = {
@@ -20,7 +21,9 @@ export type CausalityHook = {
     | 'academyPanmen'
     | 'jiamaYunAlly'
     | 'jiamaXiaoGuard'
-    | 'beastDragonPact';
+    | 'beastDragonPact'
+    | 'centralYeAlly'
+    | 'centralSoulMap';
   bonus: number;
   note: string;
 };
@@ -157,7 +160,10 @@ export const episodeSpecs: EpisodeSpec[] = [
         label: '为叶家守住席位',
         person: '叶欣蓝',
         reward: { silver: 28 },
-        causality: [{ flag: 'academyPanmen', bonus: 8, note: '内院声望' }],
+        causality: [
+          { flag: 'academyPanmen', bonus: 8, note: '内院声望' },
+          { flag: 'centralYeAlly', bonus: 14, note: '叶家盟约' },
+        ],
       },
       {
         label: '请曹颖指点灵魂修炼',
@@ -170,6 +176,7 @@ export const episodeSpecs: EpisodeSpec[] = [
         person: '风尊者',
         reward: { power: 1 },
         change: { hallMap: true },
+        causality: [{ flag: 'centralSoulMap', bonus: 12, note: '魂殿暗图' }],
       },
     ],
   },
@@ -213,7 +220,13 @@ export const episodeSpecs: EpisodeSpec[] = [
     year: 20,
     title: '药界 · 最后一炉',
     actions: [
-      { label: '留存药典残篇', person: '药丹', reward: { rate: 8 }, change: { recipe36: true } },
+      {
+        label: '留存药典残篇',
+        person: '药丹',
+        reward: { rate: 8 },
+        change: { recipe36: true },
+        causality: [{ flag: 'centralSoulMap', bonus: 10, note: '星域炼丹' }],
+      },
       { label: '护送晚辈穿过空间裂隙', person: '药族', reward: { ward: 1 } },
     ],
   },
@@ -272,7 +285,11 @@ export function evaluateCausality(
                         ? Boolean(s.jiama?.yunAlly)
                         : hook.flag === 'jiamaXiaoGuard'
                           ? Boolean(s.jiama?.xiaoGuard)
-                          : Boolean(s.beastRealm?.dragonPact);
+                          : hook.flag === 'beastDragonPact'
+                            ? Boolean(s.beastRealm?.dragonPact)
+                            : hook.flag === 'centralYeAlly'
+                              ? Boolean(s.central?.yeAlly)
+                              : Boolean(s.central?.soulMap);
     if (matched) {
       bonus += hook.bonus;
       notes.push(`${hook.note}+${hook.bonus}%`);
