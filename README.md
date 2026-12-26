@@ -104,7 +104,7 @@ npm run build
 | 网页 | 主开发版本，支持桌面与手机浏览器。常规修炼按年推进，事务按日计时 |
 | PWA | 构建生成 `dist/mobile/`，与网页使用同一份游戏页面。通过 HTTPS 或 localhost 提供离线缓存 |
 | 微信小程序 | 构建生成 `dist/mini/`，可导入微信开发者工具。共享单局引擎，界面仍保留轮盘，网页场景与多档位尚未完整移植 |
-| Android | WebView 工程需单独运行 `scripts/android.ps1`。已有调试包为 4.0，本版未重新打包或真机验收 |
+| Android | WebView 工程需单独运行 `scripts/android.ps1`。当前已打包 4.6.0 调试包（`dist/doupo-wheel-4.6.0-debug.apk`），尚未经过真机手动安装验收 |
 
 ## 开发与验证
 
