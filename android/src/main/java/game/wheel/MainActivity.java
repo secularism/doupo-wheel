@@ -3,35 +3,69 @@ package game.wheel;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.*;
 
 public final class MainActivity extends Activity {
     private static final String PAGE = "https://appassets.androidplatform.net/index.html";
     private static final int READ = 1, WRITE = 2;
+    private static final int BG_COLOR = Color.rgb(12, 16, 26);
+    private FrameLayout root;
     private WebView game;
     private ValueCallback<Uri[]> picker;
     private byte[] pending;
+    private long lastBackAt;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        game = new WebView(this);
-        game.setBackgroundColor(Color.rgb(14,19,29));
-        game.setOnApplyWindowInsetsListener((v,insets)->{
-            v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
-                         insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+        Window win = getWindow();
+        win.setStatusBarColor(BG_COLOR);
+        win.setNavigationBarColor(BG_COLOR);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController ctrl = win.getInsetsController();
+            if (ctrl != null) {
+                ctrl.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG_COLOR);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
             return insets;
         });
+
+        game = new WebView(this);
+        game.setBackgroundColor(BG_COLOR);
+        game.setOnLongClickListener(v -> true);
+        game.setLongClickable(false);
+        game.setHapticFeedbackEnabled(false);
         WebSettings settings = game.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setTextZoom(100);
         game.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
@@ -51,9 +85,25 @@ public final class MainActivity extends Activity {
             }
         });
         game.addJavascriptInterface(new Exporter(),"WheelFiles");
-        setContentView(game);
+        root.addView(game, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+        setContentView(root);
+        root.requestApplyInsets();
         game.loadUrl(PAGE);
     }
+
+    @Override public void onBackPressed() {
+        long now = System.currentTimeMillis();
+        if (now - lastBackAt < 1800) {
+            super.onBackPressed();
+        } else {
+            lastBackAt = now;
+            notice("再按一次退出万世轮回");
+        }
+    }
+
     public final class Exporter {
         @JavascriptInterface public void save(String type,String encoded){
             if(encoded==null||encoded.length()>8000000){runOnUiThread(()->notice("文件过大"));return;}

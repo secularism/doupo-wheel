@@ -23,6 +23,9 @@
     "test:beast:web": "node tests/beast-browser.mjs",
     "test:central:web": "node tests/central-browser.mjs",
     "test:upper:web": "node tests/upper-browser.mjs",
+    "build:rpg": "node scripts/build-rpg.mjs",
+    "test:rpg": "node --test tests/rpg.test.js",
+    "test:rpg:web": "node tests/rpg-browser.mjs",
     "check": "npm run typecheck && npm test && npm run build",
     "test:scenes": "npm run test:web && npm run test:vault:web && npm run test:planning:web && npm run test:feedback:web && npm run test:desert:web && npm run test:combat:web && npm run test:letters:web && npm run test:den:web && npm run test:academy:web && npm run test:jiama:web && npm run test:beast:web && npm run test:central:web && npm run test:upper:web"
   },
