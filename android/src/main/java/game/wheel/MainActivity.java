@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
-import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -29,26 +28,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Window win = getWindow();
-        win.setStatusBarColor(BG_COLOR);
-        win.setNavigationBarColor(BG_COLOR);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController ctrl = win.getInsetsController();
-            if (ctrl != null) {
-                ctrl.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
-        }
-
         root = new FrameLayout(this);
         root.setBackgroundColor(BG_COLOR);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else {
-                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                             insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                } else {
+                    v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                }
+            } catch (Throwable ignored) {}
             return insets;
         });
 
@@ -90,7 +81,24 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams.MATCH_PARENT
         ));
         setContentView(root);
-        root.requestApplyInsets();
+        root.post(() -> {
+            try {
+                Window win = getWindow();
+                if (win != null) {
+                    if (Build.VERSION.SDK_INT < 35) {
+                        win.setStatusBarColor(BG_COLOR);
+                        win.setNavigationBarColor(BG_COLOR);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        WindowInsetsController ctrl = win.getInsetsController();
+                        if (ctrl != null) {
+                            ctrl.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                        }
+                    }
+                }
+                root.requestApplyInsets();
+            } catch (Throwable ignored) {}
+        });
         game.loadUrl(PAGE);
     }
 

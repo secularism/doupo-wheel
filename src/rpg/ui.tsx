@@ -118,8 +118,9 @@ export function RpgApp() {
         host.append(handle.canvas);
         handle.render(engine);
       })
-      .catch(() => {
-        /* fallback gracefully if canvas unavailable */
+      .catch((err) => {
+        engine.showToast('画布初始化失败：' + (err instanceof Error ? err.message : String(err)), 6);
+        setHud(engine.hud());
       });
 
     const onResize = () => {

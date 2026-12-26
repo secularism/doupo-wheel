@@ -9,6 +9,26 @@
 </head>
 <body>
 <div id="app"></div>
+<script>
+(function () {
+  function showBootErr(msg) {
+    var el = document.getElementById('rpg-boot-err');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rpg-boot-err';
+      el.style.cssText = 'position:fixed;top:8px;left:8px;right:8px;z-index:99999;background:#5c1624;color:#ffe8e8;border:1px solid #ff8a9e;border-radius:8px;padding:10px 12px;font:12px/1.45 sans-serif;white-space:pre-wrap;word-break:break-all;';
+      document.body.appendChild(el);
+    }
+    el.textContent = (el.textContent ? el.textContent + '\n' : '启动异常：\n') + msg;
+  }
+  window.addEventListener('error', function (e) {
+    showBootErr(e.message || String(e.error || 'Unknown error'));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    showBootErr('Promise: ' + (e.reason && (e.reason.message || String(e.reason))));
+  });
+})();
+</script>
 <script>/*GAME*/</script>
 </body>
 </html>
