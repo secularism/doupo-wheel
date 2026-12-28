@@ -278,9 +278,28 @@ button:disabled {
 }
 
 .top-btns button {
-  padding: 4px 7px;
+  padding: 4px 6px;
   font-size: 11px;
   background: rgba(18, 28, 45, 0.9);
+}
+
+.top-btns button.btn-muted {
+  opacity: 0.6;
+  border-color: #6b7280;
+}
+
+.fire-strip {
+  margin-top: 8px;
+  background: #101826;
+  border: 1px solid #3c2f55;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #e0aaff;
+}
+
+.fire-strip strong {
+  color: #ffd166;
 }
 
 /* Boss Bar */
@@ -300,7 +319,7 @@ button:disabled {
 
 @media (max-width: 520px) {
   .boss-bar {
-    top: 128px;
+    top: 148px;
     width: min(320px, calc(100% - 24px));
   }
 }
@@ -337,11 +356,11 @@ button:disabled {
 /* Toast */
 .rpg-toast {
   position: absolute;
-  top: 175px;
+  bottom: 222px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
-  background: rgba(14, 21, 34, 0.92);
+  background: rgba(14, 21, 34, 0.94);
   border: 1px solid #ffd166;
   color: #ffe8a3;
   font-size: 12px;
@@ -397,18 +416,18 @@ button:disabled {
 /* Action Buttons Cluster */
 .action-cluster {
   position: absolute;
-  right: 14px;
-  bottom: 22px;
+  right: 12px;
+  bottom: 20px;
   z-index: 12;
-  width: 186px;
-  height: 176px;
+  width: 210px;
+  height: 186px;
   touch-action: none;
 }
 
 .btn-interact {
   position: absolute;
   right: 4px;
-  bottom: 182px;
+  bottom: 192px;
   background: linear-gradient(180deg, #2ec4b6, #147a73);
   border: 1.5px solid #9bf6ff;
   color: #fff;
@@ -446,7 +465,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 12, 20, 0.9);
+  background: rgba(8, 12, 20, 0.97);
   font-size: 13px;
   font-weight: 800;
   color: #ffe299;
@@ -455,29 +474,29 @@ button:disabled {
 .act-attack {
   right: 4px;
   bottom: 6px;
-  width: 78px;
-  height: 78px;
+  width: 76px;
+  height: 76px;
   font-size: 24px;
   background: radial-gradient(circle at 35% 30%, #f4a261, #b23a48);
   border-color: #ffe299;
 }
 
 .act-skill1 {
-  right: 92px;
-  bottom: 10px;
-  width: 54px;
-  height: 54px;
-  font-size: 13px;
+  right: 90px;
+  bottom: 8px;
+  width: 52px;
+  height: 52px;
+  font-size: 12px;
   border-color: #ffb703;
   color: #ffe299;
 }
 
 .act-skill2 {
-  right: 84px;
-  bottom: 78px;
-  width: 54px;
-  height: 54px;
-  font-size: 13px;
+  right: 82px;
+  bottom: 70px;
+  width: 52px;
+  height: 52px;
+  font-size: 12px;
   border-color: #72efdd;
   color: #9bf6ff;
 }
@@ -487,22 +506,37 @@ button:disabled {
   border-style: dashed;
 }
 
+.act-shield {
+  right: 142px;
+  bottom: 44px;
+  width: 48px;
+  height: 48px;
+  font-size: 12px;
+  border-color: #ffe299;
+  color: #ffe8a3;
+}
+
+.act-shield.active {
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.9);
+  background: rgba(96, 72, 20, 0.9);
+}
+
 .act-dodge {
-  right: 14px;
-  bottom: 94px;
-  width: 50px;
-  height: 50px;
+  right: 12px;
+  bottom: 92px;
+  width: 48px;
+  height: 48px;
   font-size: 14px;
   border-color: #80ed99;
   color: #b7f7c6;
 }
 
 .act-potion {
-  right: 140px;
-  bottom: 58px;
-  width: 44px;
-  height: 44px;
-  font-size: 12px;
+  right: 148px;
+  bottom: 102px;
+  width: 42px;
+  height: 42px;
+  font-size: 11px;
   border-color: #52e093;
   color: #b7f7c6;
 }
@@ -691,7 +725,8 @@ button:disabled {
     width: 260px;
   }
   .rpg-toast {
-    top: 66px;
+    bottom: 20px;
+    top: auto;
   }
   .joystick-zone {
     left: 12px;
@@ -706,15 +741,15 @@ button:disabled {
   .action-cluster {
     right: 12px;
     bottom: 12px;
-    width: 174px;
-    height: 150px;
+    width: 204px;
+    height: 162px;
   }
   .act-attack {
     width: 68px;
     height: 68px;
   }
   .btn-interact {
-    bottom: 154px;
+    bottom: 166px;
   }
   .rpg-modal-mask {
     align-items: center;

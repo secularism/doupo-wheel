@@ -1,4 +1,4 @@
-export type MapId = 'wutan' | 'forest' | 'yunlan';
+export type MapId = 'wutan' | 'forest' | 'yunlan' | 'desert' | 'academy';
 export type Direction = 'down' | 'up' | 'left' | 'right';
 
 export type TileKind =
@@ -14,7 +14,13 @@ export type TileKind =
   | 'wall'
   | 'redwall'
   | 'roof'
-  | 'cliff';
+  | 'cliff'
+  | 'sand'
+  | 'sand2'
+  | 'oasis'
+  | 'sandwall'
+  | 'obsidian'
+  | 'lava';
 
 export type PropKind =
   | 'pine'
@@ -24,7 +30,11 @@ export type PropKind =
   | 'stele'
   | 'stall'
   | 'pillar'
-  | 'rock';
+  | 'rock'
+  | 'palm'
+  | 'cactus'
+  | 'brazier'
+  | 'sealPillar';
 
 export interface PropDef {
   id: string;
@@ -48,7 +58,7 @@ export interface PortalDef {
   lockedHint?: string;
 }
 
-export type NpcKind = 'yaolao' | 'xuner' | 'yafei' | 'guard' | 'yixian';
+export type NpcKind = 'yaolao' | 'xuner' | 'yafei' | 'guard' | 'yixian' | 'haibodong' | 'qinglin' | 'suqian' | 'ziyan';
 
 export interface NpcDef {
   id: string;
@@ -77,7 +87,18 @@ export interface ChestSpawn {
   label: string;
 }
 
-export type EnemyKind = 'wolf' | 'snake' | 'lion' | 'disciple' | 'yunshan';
+export type EnemyKind =
+  | 'wolf'
+  | 'snake'
+  | 'lion'
+  | 'disciple'
+  | 'yunshan'
+  | 'scorpion'
+  | 'snakeman'
+  | 'medusa'
+  | 'lizard'
+  | 'bandit'
+  | 'flameboss';
 
 export interface EnemySpawn {
   id: string;
@@ -106,7 +127,7 @@ export interface MapData {
   enemies: EnemySpawn[];
   spawnX: number;
   spawnY: number;
-  ambient: 'town' | 'forest' | 'cloud';
+  ambient: 'town' | 'forest' | 'cloud' | 'desert' | 'lava';
 }
 
 export interface RealmDef {
@@ -120,7 +141,7 @@ export interface RealmDef {
 }
 
 export interface RecipeDef {
-  id: 'huqi' | 'juqi' | 'pozhang';
+  id: 'huqi' | 'juqi' | 'pozhang' | 'huangji';
   name: string;
   desc: string;
   herbs: number;
@@ -129,7 +150,7 @@ export interface RecipeDef {
 }
 
 export interface UpgradeDef {
-  id: 'ruler' | 'armor';
+  id: 'ruler' | 'armor' | 'flameArt';
   name: string;
   desc: string;
   maxLevel: number;
@@ -153,7 +174,10 @@ export interface HeroState {
   potions: number;
   weaponLevel: number;
   armorLevel: number;
+  skillLevel: number;
   hasFlameSkill: boolean;
+  flameLevel: 0 | 1 | 2 | 3;
+  fires: string[];
   walkTime: number;
   moving: boolean;
   attackTimer: number;
@@ -162,6 +186,8 @@ export interface HeroState {
   comboReset: number;
   skill1Cd: number;
   skill2Cd: number;
+  shieldCd: number;
+  shieldTimer: number;
   dodgeCd: number;
   dodgeTimer: number;
   dodgeVx: number;
@@ -217,10 +243,21 @@ export interface HerbEntity {
   respawnTimer: number;
 }
 
+export interface LootDrop {
+  id: number;
+  kind: 'silver' | 'core' | 'herb' | 'potion';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  amount: number;
+  life: number;
+}
+
 export interface Projectile {
   id: number;
   from: 'hero' | 'enemy';
-  kind: 'poison' | 'wind' | 'fire';
+  kind: 'poison' | 'wind' | 'fire' | 'venom';
   x: number;
   y: number;
   vx: number;
@@ -240,6 +277,7 @@ export interface TelegraphZone {
   duration: number;
   damage: number;
   from: 'hero' | 'enemy';
+  flameLevel?: 0 | 1 | 2 | 3;
   tickTimer?: number;
   ticksLeft?: number;
   triggered?: boolean;
@@ -281,20 +319,39 @@ export interface FloatingText {
 }
 
 export interface QuestProgress {
-  stage: 'yaolao' | 'forest_hunt' | 'lion_boss' | 'yunshan' | 'clear';
+  stage: 'yaolao' | 'forest_hunt' | 'lion_boss' | 'yunshan' | 'desert_medusa' | 'academy_tower' | 'clear';
   forestKills: number;
   herbsPicked: number;
   lionDefeated: boolean;
   yunshanDefeated: boolean;
+  medusaDefeated: boolean;
+  flameBossDefeated: boolean;
   yixianStage: 'idle' | 'active' | 'done';
   yixianHerbs: number;
+  qinglinStage: 'idle' | 'active' | 'done';
+  qinglinKills: number;
+  ziyanStage: 'idle' | 'done';
   openedChests: string[];
   flags: string[];
+  visitedMaps: MapId[];
 }
 
 export interface DialogueChoice {
   label: string;
-  action: 'close' | 'open_alchemy' | 'open_shop' | 'heal_free' | 'accept_yixian' | 'complete_yixian' | 'accept_yaolao' | 'enter_yunlan';
+  action:
+    | 'close'
+    | 'open_alchemy'
+    | 'open_shop'
+    | 'heal_free'
+    | 'accept_yixian'
+    | 'complete_yixian'
+    | 'accept_yaolao'
+    | 'enter_yunlan'
+    | 'enter_desert'
+    | 'enter_academy'
+    | 'accept_qinglin'
+    | 'complete_qinglin'
+    | 'ziyan_trade';
 }
 
 export interface DialogueState {
@@ -319,7 +376,7 @@ export interface InputState {
 }
 
 export interface RpgSaveData {
-  version: 1;
+  version: 1 | 2;
   mapId: MapId;
   hero: Pick<
     HeroState,
@@ -338,8 +395,12 @@ export interface RpgSaveData {
     | 'armorLevel'
     | 'hasFlameSkill'
     | 'kills'
-  >;
-  quest: QuestProgress;
+  > & {
+    skillLevel?: number;
+    flameLevel?: 0 | 1 | 2 | 3;
+    fires?: string[];
+  };
+  quest: Partial<QuestProgress> & Pick<QuestProgress, 'stage' | 'forestKills' | 'herbsPicked' | 'lionDefeated' | 'yunshanDefeated' | 'yixianStage' | 'yixianHerbs' | 'openedChests' | 'flags'>;
   chapterCleared: boolean;
 }
 
@@ -364,10 +425,15 @@ export interface HudSnapshot {
   potions: number;
   weaponLevel: number;
   armorLevel: number;
+  skillLevel: number;
   hasFlameSkill: boolean;
+  flameLevel: 0 | 1 | 2 | 3;
+  fires: string[];
   kills: number;
   skill1Cd: number;
   skill2Cd: number;
+  shieldCd: number;
+  shieldActive: boolean;
   dodgeCd: number;
   questTitle: string;
   questDetail: string;
@@ -376,7 +442,12 @@ export interface HudSnapshot {
   toast: string | null;
   dead: boolean;
   victory: boolean;
+  victoryTitle: string;
+  victoryText: string;
   dialogue: DialogueState | null;
+  unlockedMaps: MapId[];
+  visitedMaps: MapId[];
+  defeatedBosses: { lion: boolean; yunshan: boolean; medusa: boolean; flameboss: boolean };
   minimap: {
     width: number;
     height: number;

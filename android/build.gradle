@@ -8,8 +8,8 @@ android {
   applicationId 'game.wheel.doupo'
   minSdk 26
   targetSdk 36
-  versionCode 51
-  versionName isTextMode ? '4.6.0-text' : '5.0.0-rpg-alpha.2'
+  versionCode 52
+  versionName isTextMode ? '4.6.0-text' : '5.1.0-rpg'
  }
  sourceSets.main.assets.srcDir file('build/gameAssets')
 }

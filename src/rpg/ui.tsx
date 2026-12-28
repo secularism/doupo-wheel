@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
+import { RpgAudio } from './audio.ts';
 import { RpgEngine } from './engine.ts';
+import { MAPS } from './maps.ts';
 import { RECIPES, UPGRADES, upgradeCost } from './realms.ts';
 import { createRpgRenderer, type RpgRendererHandle } from './renderer.ts';
-import type { HudSnapshot, InputState, RpgSaveData } from './types.ts';
+import type { HudSnapshot, InputState, MapId, RpgSaveData } from './types.ts';
 
 const SAVE_KEY = 'doupo_rpg_v1_save';
+
+const MAP_LIST: { id: MapId; chapter: string; bossKey?: 'lion' | 'yunshan' | 'medusa' | 'flameboss'; bossName?: string }[] = [
+  { id: 'wutan', chapter: '安全区' },
+  { id: 'forest', chapter: '一章 · 紫晶洞窟', bossKey: 'lion', bossName: '紫晶幼狮' },
+  { id: 'yunlan', chapter: '一章 · 终战', bossKey: 'yunshan', bossName: '云山' },
+  { id: 'desert', chapter: '二章 · 青莲火穴', bossKey: 'medusa', bossName: '美杜莎女王' },
+  { id: 'academy', chapter: '二章 · 天焚塔', bossKey: 'flameboss', bossName: '炎蜥统领' },
+];
 
 function loadSave(): RpgSaveData | undefined {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return undefined;
     const data = JSON.parse(raw) as RpgSaveData;
-    return data?.version === 1 ? data : undefined;
+    return data?.version === 1 || data?.version === 2 ? data : undefined;
   } catch {
     return undefined;
   }
@@ -39,23 +49,19 @@ function Minimap({ data }: { data: HudSnapshot['minimap'] }) {
     ctx.fillRect(0, 0, w, h);
     const sx = w / data.width;
     const sy = h / data.height;
-    // Portals
     for (const p of data.portals) {
       ctx.fillStyle = '#72efdd';
       ctx.fillRect(p.x * sx - 3, p.y * sy - 3, 6, 6);
     }
-    // NPCs
     for (const n of data.npcs) {
       ctx.fillStyle = n.marker ? '#ffd166' : '#ffe8a3';
       ctx.fillRect(n.x * sx - 2, n.y * sy - 2, 4, 4);
     }
-    // Enemies
     for (const e of data.enemies) {
       ctx.fillStyle = e.boss ? '#c77dff' : '#ff5c77';
       const sz = e.boss ? 6 : 3;
       ctx.fillRect(e.x * sx - sz / 2, e.y * sy - sz / 2, sz, sz);
     }
-    // Hero
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(data.heroX * sx - 3, data.heroY * sy - 3, 6, 6);
     ctx.strokeStyle = '#ffd166';
@@ -65,11 +71,12 @@ function Minimap({ data }: { data: HudSnapshot['minimap'] }) {
   return <canvas ref={ref} width={76} height={58} className="rpg-minimap" aria-hidden="true" />;
 }
 
-type ModalTab = 'none' | 'alchemy' | 'shop' | 'bag';
+type ModalTab = 'none' | 'bag' | 'alchemy' | 'shop' | 'map';
 
 export function RpgApp() {
   const stageRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RpgEngine | null>(null);
+  const audioRef = useRef<RpgAudio | null>(null);
   const inputRef = useRef<InputState>({ moveX: 0, moveY: 0 });
   const keysRef = useRef<Set<string>>(new Set());
   const joyPtrRef = useRef<number | null>(null);
@@ -78,6 +85,11 @@ export function RpgApp() {
 
   const [started, setStarted] = useState(false);
   const [hasSave, setHasSave] = useState(() => Boolean(loadSave()));
+  const [muted, setMuted] = useState(() => {
+    const a = new RpgAudio();
+    audioRef.current = a;
+    return a.isMuted;
+  });
   const [modal, setModal] = useState<ModalTab>('none');
   const [hud, setHud] = useState<HudSnapshot>(() => {
     const e = new RpgEngine(loadSave());
@@ -87,12 +99,13 @@ export function RpgApp() {
 
   useEffect(() => {
     const engine = engineRef.current!;
+    const audio = audioRef.current!;
     engine.onSaveRequest = () => {
       writeSave(engine);
       setHasSave(true);
     };
+    engine.onSound = (sfx) => audio.play(sfx);
 
-    // Expose safe debug hook for automated playtests
     (window as unknown as Record<string, unknown>).__rpgDebug = {
       engine,
       saveNow: () => writeSave(engine),
@@ -123,11 +136,10 @@ export function RpgApp() {
         setHud(engine.hud());
       });
 
-    const onResize = () => {
+    const ro = new ResizeObserver(() => {
       const r = host.getBoundingClientRect();
       renderer?.resize(r.width, r.height);
-    };
-    const ro = new ResizeObserver(onResize);
+    });
     ro.observe(host);
 
     const loop = (now: number) => {
@@ -135,7 +147,6 @@ export function RpgApp() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      // Merge keyboard movement when joystick isn't active
       let mx = inputRef.current.moveX;
       let my = inputRef.current.moveY;
       if (joyPtrRef.current === null) {
@@ -149,7 +160,11 @@ export function RpgApp() {
       hudTick += dt;
       if (hudTick >= 0.08) {
         hudTick = 0;
-        setHud(engine.hud());
+        const snap = engine.hud();
+        setHud(snap);
+        if (started) {
+          audio.setBgm(snap.boss ? 'boss' : snap.mapId === 'wutan' ? 'town' : 'wild');
+        }
       }
       saveTick += dt;
       if (saveTick >= 10) {
@@ -166,12 +181,15 @@ export function RpgApp() {
         e.preventDefault();
       }
       if (!started) return;
+      audio.unlock();
       if (e.code === 'KeyJ') engine.attack();
       else if (e.code === 'KeyK') engine.skill1();
       else if (e.code === 'KeyF' || e.code === 'KeyU') engine.skill2();
+      else if (e.code === 'KeyR' || e.code === 'KeyG') engine.skill3();
       else if (e.code === 'KeyL' || e.code === 'ShiftLeft') engine.dodge(inputRef.current);
       else if (e.code === 'KeyQ') engine.usePotion();
       else if (e.code === 'KeyB') setModal((m) => (m === 'none' ? 'bag' : 'none'));
+      else if (e.code === 'KeyM') setModal((m) => (m === 'none' ? 'map' : 'none'));
       else if (e.code === 'KeyE' || e.code === 'Space') {
         const res = engine.interact();
         if (res === 'alchemy') setModal('alchemy');
@@ -199,10 +217,18 @@ export function RpgApp() {
     };
   }, [started]);
 
+  useEffect(
+    () => () => {
+      audioRef.current?.dispose();
+    },
+    [],
+  );
+
   const startNew = () => {
+    audioRef.current?.unlock();
     const engine = engineRef.current!;
     engine.importSave({
-      version: 1,
+      version: 2,
       mapId: 'wutan',
       hero: {
         x: 512,
@@ -218,7 +244,10 @@ export function RpgApp() {
         potions: 3,
         weaponLevel: 0,
         armorLevel: 0,
+        skillLevel: 0,
         hasFlameSkill: false,
+        flameLevel: 0,
+        fires: [],
         kills: 0,
       },
       quest: {
@@ -227,10 +256,16 @@ export function RpgApp() {
         herbsPicked: 0,
         lionDefeated: false,
         yunshanDefeated: false,
+        medusaDefeated: false,
+        flameBossDefeated: false,
         yixianStage: 'idle',
         yixianHerbs: 0,
+        qinglinStage: 'idle',
+        qinglinKills: 0,
+        ziyanStage: 'idle',
         openedChests: [],
         flags: [],
+        visitedMaps: ['wutan'],
       },
       chapterCleared: false,
     });
@@ -242,14 +277,15 @@ export function RpgApp() {
   };
 
   const continueGame = () => {
+    audioRef.current?.unlock();
     setModal('none');
     setStarted(true);
     setHud(engineRef.current!.hud());
   };
 
-  // Multi-touch virtual joystick handlers
   const handleJoyDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (joyPtrRef.current !== null) return;
+    audioRef.current?.unlock();
     e.currentTarget.setPointerCapture(e.pointerId);
     joyPtrRef.current = e.pointerId;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -260,10 +296,10 @@ export function RpgApp() {
     const maxR = 42;
     const dx = clientX - joyCenterRef.current.x;
     const dy = clientY - joyCenterRef.current.y;
-    const dist = Math.hypot(dx, dy);
-    const clamped = Math.min(maxR, dist);
-    const nx = dist > 0 ? dx / dist : 0;
-    const ny = dist > 0 ? dy / dist : 0;
+    const d = Math.hypot(dx, dy);
+    const clamped = Math.min(maxR, d);
+    const nx = d > 0 ? dx / d : 0;
+    const ny = d > 0 ? dy / d : 0;
     inputRef.current = { moveX: nx * (clamped / maxR), moveY: ny * (clamped / maxR) };
     setJoyKnob({ x: nx * clamped, y: ny * clamped, active: true });
   };
@@ -280,9 +316,12 @@ export function RpgApp() {
 
   const onAction = (fn: (eng: RpgEngine) => void) => (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    audioRef.current?.unlock();
     fn(engineRef.current!);
     setHud(engineRef.current!.hud());
   };
+
+  const overlayHidden = !hud.dialogue && modal === 'none';
 
   return (
     <div className="rpg-root">
@@ -291,9 +330,9 @@ export function RpgApp() {
       {!started && (
         <div className="rpg-title-overlay">
           <div className="rpg-title-card">
-            <div className="rpg-title-tag">2D 像素俯视角动作 RPG</div>
+            <div className="rpg-title-tag">5.1 像素俯视角动作 RPG</div>
             <h1>斗破苍穹 · 万世轮回</h1>
-            <p>首章：乌坦城 · 魔兽山脉 · 云岚圣山</p>
+            <p>五域连城：乌坦 / 山脉 / 云岚 / 沙漠 / 迦南内院</p>
             <div className="rpg-title-actions">
               {hasSave && (
                 <button type="button" className="btn-gold" onClick={continueGame}>
@@ -304,14 +343,13 @@ export function RpgApp() {
                 {hasSave ? '重新开局' : '开始冒险'}
               </button>
             </div>
-            <small>左下摇杆移动 · 右下斩击/八极崩/异火/闪避</small>
+            <small>摇杆走位 · 斩/八极/异火/护铠/闪避 · 合成音效与震动</small>
           </div>
         </div>
       )}
 
       {started && (
         <>
-          {/* Top-left Status HUD */}
           <div className="hud-top-left">
             <div className="hero-badge">
               <div className="hero-realm-row">
@@ -348,29 +386,25 @@ export function RpgApp() {
             </div>
           </div>
 
-          {/* Top-right Minimap & Quick Buttons */}
           <div className="hud-top-right">
-            <div className="minimap-box">
+            <div className="minimap-box" onClick={() => setModal('map')} role="button" tabIndex={0}>
               <div className="minimap-title">{hud.mapName}</div>
               <Minimap data={hud.minimap} />
             </div>
             <div className="top-btns">
+              <button type="button" onClick={() => setModal('map')}>地图</button>
               <button type="button" onClick={() => setModal('bag')}>人物</button>
               <button type="button" onClick={() => setModal('alchemy')}>炼丹</button>
               <button
                 type="button"
-                onClick={() => {
-                  writeSave(engineRef.current!);
-                  engineRef.current!.showToast('已保存进度', 1.4);
-                  setHud(engineRef.current!.hud());
-                }}
+                className={muted ? 'btn-muted' : ''}
+                onClick={() => setMuted(audioRef.current!.toggleMute())}
               >
-                存盘
+                {muted ? '静' : '音'}
               </button>
             </div>
           </div>
 
-          {/* Boss Bar */}
           {hud.boss && (
             <div className="boss-bar">
               <div className="boss-head">
@@ -384,94 +418,99 @@ export function RpgApp() {
             </div>
           )}
 
-          {/* Toast */}
           {hud.toast && <div className="rpg-toast">{hud.toast}</div>}
 
-          {/* Bottom-left Virtual Joystick */}
-          {!hud.dialogue && modal === 'none' && (
-          <div
-            className="joystick-zone"
-            onPointerDown={handleJoyDown}
-            onPointerMove={handleJoyMove}
-            onPointerUp={handleJoyUp}
-            onPointerCancel={handleJoyUp}
-          >
-            <div className="joystick-base">
-              <div
-                className={'joystick-knob' + (joyKnob.active ? ' active' : '')}
-                style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
-              />
+          {overlayHidden && (
+            <div
+              className="joystick-zone"
+              onPointerDown={handleJoyDown}
+              onPointerMove={handleJoyMove}
+              onPointerUp={handleJoyUp}
+              onPointerCancel={handleJoyUp}
+            >
+              <div className="joystick-base">
+                <div
+                  className={'joystick-knob' + (joyKnob.active ? ' active' : '')}
+                  style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
+                />
+              </div>
             </div>
-          </div>
           )}
 
-          {/* Bottom-right Action Controls */}
-          {!hud.dialogue && modal === 'none' && (
-          <div className="action-cluster">
-            {hud.interactLabel && (
+          {overlayHidden && (
+            <div className="action-cluster">
+              {hud.interactLabel && (
+                <button
+                  type="button"
+                  className="btn-interact"
+                  onPointerDown={onAction((eng) => {
+                    const res = eng.interact();
+                    if (res === 'alchemy') setModal('alchemy');
+                    else if (res === 'shop') setModal('shop');
+                  })}
+                >
+                  {hud.interactLabel}
+                </button>
+              )}
+
               <button
                 type="button"
-                className="btn-interact"
-                onPointerDown={onAction((eng) => {
-                  const res = eng.interact();
-                  if (res === 'alchemy') setModal('alchemy');
-                  else if (res === 'shop') setModal('shop');
-                })}
+                className="act-btn act-potion"
+                onPointerDown={onAction((eng) => eng.usePotion())}
+                disabled={hud.potions <= 0}
               >
-                {hud.interactLabel}
+                <strong>丹</strong>
+                <small>{hud.potions}</small>
               </button>
-            )}
 
-            <button
-              type="button"
-              className="act-btn act-potion"
-              onPointerDown={onAction((eng) => eng.usePotion())}
-              disabled={hud.potions <= 0}
-            >
-              <strong>丹</strong>
-              <small>{hud.potions}</small>
-            </button>
+              <button
+                type="button"
+                className={'act-btn act-shield' + (hud.shieldActive ? ' active' : '')}
+                onPointerDown={onAction((eng) => eng.skill3())}
+              >
+                <strong>护铠</strong>
+                {hud.shieldCd > 0 && <span className="cd">{hud.shieldCd}</span>}
+              </button>
 
-            <button
-              type="button"
-              className="act-btn act-dodge"
-              onPointerDown={onAction((eng) => eng.dodge(inputRef.current))}
-            >
-              <strong>闪</strong>
-              {hud.dodgeCd > 0 && <span className="cd">{hud.dodgeCd}</span>}
-            </button>
+              <button
+                type="button"
+                className="act-btn act-dodge"
+                onPointerDown={onAction((eng) => eng.dodge(inputRef.current))}
+              >
+                <strong>闪</strong>
+                {hud.dodgeCd > 0 && <span className="cd">{hud.dodgeCd}</span>}
+              </button>
 
-            <button
-              type="button"
-              className={'act-btn act-skill2' + (hud.hasFlameSkill ? '' : ' locked')}
-              onPointerDown={onAction((eng) => eng.skill2())}
-            >
-              <strong>异火</strong>
-              {hud.skill2Cd > 0 && <span className="cd">{hud.skill2Cd}</span>}
-            </button>
+              <button
+                type="button"
+                className={'act-btn act-skill2' + (hud.hasFlameSkill ? '' : ' locked')}
+                onPointerDown={onAction((eng) => eng.skill2())}
+              >
+                <strong>{hud.flameLevel >= 3 ? '三火' : hud.flameLevel === 2 ? '双火' : '异火'}</strong>
+                {hud.skill2Cd > 0 && <span className="cd">{hud.skill2Cd}</span>}
+              </button>
 
-            <button
-              type="button"
-              className="act-btn act-skill1"
-              onPointerDown={onAction((eng) => eng.skill1())}
-            >
-              <strong>八极</strong>
-              {hud.skill1Cd > 0 && <span className="cd">{hud.skill1Cd}</span>}
-            </button>
+              <button
+                type="button"
+                className="act-btn act-skill1"
+                onPointerDown={onAction((eng) => eng.skill1())}
+              >
+                <strong>八极</strong>
+                {hud.skill1Cd > 0 && <span className="cd">{hud.skill1Cd}</span>}
+              </button>
 
-            <button
-              type="button"
-              className="act-btn act-attack"
-              onPointerDown={onAction((eng) => eng.attack())}
-            >
-              <strong>斩</strong>
-            </button>
-          </div>
+              <button
+                type="button"
+                className="act-btn act-attack"
+                onPointerDown={onAction((eng) => eng.attack())}
+              >
+                <strong>斩</strong>
+              </button>
+            </div>
           )}
         </>
       )}
 
-      {/* NPC Dialogue Modal */}
       {started && hud.dialogue && (
         <div className="rpg-modal-mask">
           <div className="rpg-modal dialogue-box">
@@ -504,11 +543,13 @@ export function RpgApp() {
         </div>
       )}
 
-      {/* Bag / Character / Alchemy / Shop Modal */}
       {started && modal !== 'none' && (
         <div className="rpg-modal-mask" onClick={() => setModal('none')}>
           <div className="rpg-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-tabs">
+              <button type="button" className={modal === 'map' ? 'on' : ''} onClick={() => setModal('map')}>
+                地图
+              </button>
               <button type="button" className={modal === 'bag' ? 'on' : ''} onClick={() => setModal('bag')}>
                 人物
               </button>
@@ -523,6 +564,38 @@ export function RpgApp() {
               </button>
             </div>
 
+            {modal === 'map' && (
+              <div className="modal-body">
+                <div className="res-strip">点击已解锁区域即可快速传送</div>
+                {MAP_LIST.map((item) => {
+                  const m = MAPS[item.id];
+                  const unlocked = hud.unlockedMaps.includes(item.id);
+                  const current = hud.mapId === item.id;
+                  const beaten = item.bossKey ? hud.defeatedBosses[item.bossKey] : false;
+                  return (
+                    <div key={item.id} className="item-card">
+                      <div>
+                        <strong>{`${m.name}${current ? '（当前）' : ''}`}</strong>
+                        <p>{`${item.chapter}${item.bossName ? ` · ${item.bossName}${beaten ? '（已击败）' : ''}` : ''}`}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!unlocked || current}
+                        onClick={() => {
+                          if (engineRef.current!.fastTravel(item.id)) {
+                            setModal('none');
+                            setHud(engineRef.current!.hud());
+                          }
+                        }}
+                      >
+                        {current ? '在此' : unlocked ? '传送' : '封印'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {modal === 'bag' && (
               <div className="modal-body">
                 <div className="stat-grid">
@@ -535,8 +608,12 @@ export function RpgApp() {
                   <div><span>魔核</span><strong>{hud.cores}</strong></div>
                   <div><span>回气丹</span><strong>{hud.potions}</strong></div>
                 </div>
+                <div className="fire-strip">
+                  <span>异火：</span>
+                  <strong>{hud.fires.length ? hud.fires.join(' · ') : hud.hasFlameSkill ? '基础异火莲华' : '尚未获取'}</strong>
+                </div>
                 <div className="tip-row">
-                  操作：左下摇杆（或 WASD）移动，J/斩 普攻，K/八极 突进重击，F/异火 群伤莲华，L/闪 雷弧无敌闪避，Q/丹 回血，E/交互。
+                  操作：左下摇杆（WASD）移动，J/斩 普攻，K/八极 突进重击，F/异火 群伤莲华，R/护铠 减伤反震，L/闪 雷弧无敌闪避，Q/丹 回血，E/交互，M/地图传送。
                 </div>
               </div>
             )}
@@ -573,7 +650,7 @@ export function RpgApp() {
               <div className="modal-body">
                 <div className="res-strip">{`商金 ${hud.silver} · 魔核 ${hud.cores}`}</div>
                 {UPGRADES.map((u) => {
-                  const lv = u.id === 'ruler' ? hud.weaponLevel : hud.armorLevel;
+                  const lv = u.id === 'ruler' ? hud.weaponLevel : u.id === 'armor' ? hud.armorLevel : hud.skillLevel;
                   const cost = upgradeCost(u, lv);
                   const maxed = lv >= u.maxLevel;
                   const can = !maxed && hud.silver >= cost.silver && hud.cores >= cost.cores;
@@ -603,12 +680,11 @@ export function RpgApp() {
         </div>
       )}
 
-      {/* Chapter 1 Victory Modal */}
       {started && hud.victory && (
         <div className="rpg-modal-mask">
           <div className="rpg-modal victory-box">
-            <h2>云岚之巅 · 首章大捷！</h2>
-            <p>{`你已击败云山，当前境界【${hud.realmName}】，累计击杀 ${hud.kills} 只魔兽/强敌。`}</p>
+            <h2>{hud.victoryTitle}</h2>
+            <p>{`${hud.victoryText}\n当前境界【${hud.realmName}】，累计击杀 ${hud.kills}。`}</p>
             <div className="dlg-choices">
               <button
                 type="button"
@@ -623,11 +699,11 @@ export function RpgApp() {
               <button
                 type="button"
                 onClick={() => {
-                  engineRef.current!.respawnYunshan();
+                  engineRef.current!.respawnCurrentBoss();
                   setHud(engineRef.current!.hud());
                 }}
               >
-                重战云山
+                重战此域 Boss
               </button>
             </div>
           </div>

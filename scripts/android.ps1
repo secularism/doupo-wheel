@@ -14,7 +14,7 @@ try {
     } else {
         npm run build:rpg
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        $out = 'dist/doupo-rpg-5.0.0-alpha.2-debug.apk'
+        $out = 'dist/doupo-rpg-5.1.0-debug.apk'
         $gradleArgs = @('-p', 'android', '--no-daemon', 'assembleDebug')
     }
     $gradle = (Get-ChildItem -Path "$HOME/.gradle/wrapper/dists/gradle-9.4.1-bin" -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
