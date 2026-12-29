@@ -1,7 +1,7 @@
 import { morph } from './beasts.js';
 import { art } from './treasure.js';
 import { advance } from './emperor.js';
-import { H, B, L, seq, cn, snake, privilege, lords, W, S, V, learnt } from './../engine/stats.ts';
+import { beastAge, H, B, L, seq, cn, snake, privilege, lords, W, S, V, learnt } from './../engine/stats.ts';
 import { qChoice, q, field, o, buff, skill, optionsOf, xp } from './../engine/options.ts';
 function* setup(s) {
   const start = yield (['同期', '自选'].includes(s.mode) ? qChoice : q)('route', '种族', [
@@ -346,14 +346,15 @@ function* beastSetup(s, parent) {
   const init = yield q(
     'tier',
     '初始阶位',
-    seq(base === 1 ? 2 : 3).map((i) =>
-      o(
+    seq(base === 1 ? 2 : 3).map((i) => {
+      const age = beastAge(s.route, base + i);
+      return o(
         cn[i + base] + '阶魔兽',
-        { set: { rank: i + base, age: 5 + 10 * i, since: 5 + 10 * i } },
+        { set: { rank: i + base, age, since: age } },
         weights[i],
         '突破需要' + L.beast[i + base] + '修为',
-      ),
-    ),
+      );
+    }),
     purity.round,
     s.species + '最低' + cn[base] + '阶，' + purity.label + '血脉决定各阶权重',
   );

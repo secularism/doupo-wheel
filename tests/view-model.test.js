@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   actionMeta,
   buildActionPrompt,
-  computeAnswerFontSize,
+  recentEvents,
   pathsOf,
 } from '../src/web/view-model.ts';
 import { initial } from '../src/engine/stats.ts';
@@ -25,8 +25,8 @@ test('pathsOf maps flags to world line names', () => {
   assert.deepEqual(pathsOf(s, lines), ['line4', 'line6', 'line10']);
 });
 
-test('buildActionPrompt distinguishes choice, furnace, risk roll and ending', () => {
-  assert.equal(buildActionPrompt(null, 'finished').action, '查看人生卡');
+test('buildActionPrompt advances events and reopens inheritance at the ending', () => {
+  assert.equal(buildActionPrompt(null, 'finished').action, '选择传承');
   const craftPrompt = buildActionPrompt(
     {
       slot: { id: 'craft', title: '开炉 · 灵丹', options: [], parent: null, why: '' },
@@ -37,7 +37,7 @@ test('buildActionPrompt distinguishes choice, furnace, risk roll and ending', ()
     },
     'ready',
   );
-  assert.equal(craftPrompt.action, '查看药鼎');
+  assert.equal(craftPrompt.action, '下一步');
   const riskPrompt = buildActionPrompt(
     {
       slot: { id: 'danger', title: '险境', options: [], parent: null, why: '注意' },
@@ -51,10 +51,13 @@ test('buildActionPrompt distinguishes choice, furnace, risk roll and ending', ()
     },
     'ready',
   );
-  assert.match(riskPrompt.hint, /致命事件权重 25\.0%/);
+  assert.match(riskPrompt.hint, /陨落风险 25\.0%/);
 });
 
-test('computeAnswerFontSize shrinks cleanly for long strings', () => {
-  assert.equal(computeAnswerFontSize('由你定夺'), '6.4cqw');
-  assert.ok(parseFloat(computeAnswerFontSize('这是一段非常非常非常非常长的结果描述文本用来测试自动缩放逻辑是否正常工作')) < 5.6);
+test('最近纪事展示实际年月与事件，兼容早期日志', () => {
+  assert.deepEqual(recentEvents(['旧局', '2. 未知岁 · 命格：丹心 ｜ 感知＋3', '8. 152岁 · 潜修32年：修为＋3 ｜ 152岁']), [
+    { time: '152岁', title: '潜修32年', result: '修为＋3' },
+    { time: '第2轮', title: '命格', result: '丹心' },
+    { time: '', title: '', result: '旧局' },
+  ]);
 });

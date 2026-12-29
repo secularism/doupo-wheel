@@ -68,7 +68,7 @@ export function* spendDays(s, days, parent, label, finish = {}) {
 export function* itinerary(s, parent) {
   const selected = yield qChoice(
     'routeSelect',
-    '选择行程',
+    '远行路线',
     [...routeOptions(s), o('暂缓远行', {}, 1, '保留当前驻地，继续本轮修炼')],
     parent,
     `从${currentRegion(s)}出发。陆路不消耗商金，时间推进可能使故人迁居。`,

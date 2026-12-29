@@ -2,7 +2,7 @@ import { mini } from '../scripts/mini.mjs';
 import { runInNewContext } from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import { Life } from '../src/engine/life.ts';
-import { oldSchool } from '../scripts/school.js';
+import { randomStep } from '../src/engine/random-step.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 test('微信页面打包后模拟接口，完整逐轮核对与 Web 同一局的结算', async () => {
@@ -45,20 +45,28 @@ test('微信页面打包后模拟接口，完整逐轮核对与 Web 同一局的
     page.onReady();
   }
   load();
-  const expected = oldSchool();
-  for (const [round, [id, index]] of expected.trace.entries()) {
-    assert.equal(page.turn.id, id);
-    if (page.turn.choice) page.pick({ currentTarget: { dataset: { round, index } } });
-    else page.spin();
-    assert.deepEqual(data.trace[round], [id, index]);
-    if (round === 30) load();
-    else page.spin();
+  const expected = new Life(1);
+  while (!expected.state.ended) {
+    const turn = randomStep(expected);
+    assert.equal(page.data.action, '下一步');
+    page.step();
+    assert.equal(page.data.title, turn.slot.title);
+    assert.deepEqual(data.trace, expected.trace);
+    if (expected.count === 30) load();
+    assert.ok(expected.count < 6000);
   }
-  assert.equal(page.turn, null);
   assert.deepEqual(data, expected.pack());
-  page.restart();
-  assert.equal(data.ancestry.heir, '山村少年');
-  assert.equal(page.turn.id, 'mode');
+  assert.equal(page.data.next, '再入轮回');
+  assert.ok(page.data.summary.options.length >= 2);
+  page.step();
+  page.inherit();
+  assert.deepEqual(data, expected.pack());
+  page.selectMark({ currentTarget: { dataset: { name: '兽魂' } } });
+  page.inherit();
+  assert.equal(data.mark, '兽魂');
+  assert.equal(Life.restore(data).state.armor, 9);
+  assert.equal(data.past, expected.state.ending);
+  assert.equal(page.data.round, 0);
 });
 test('小程序升级迁移4.0原记录，新键保存旧规则，原键保留', async () => {
   await mini();
@@ -92,7 +100,9 @@ test('小程序升级迁移4.0原记录，新键保存旧规则，原键保留',
     exec() {},
   });
   page.onReady();
-  assert.equal(page.turn.id, 'craft');
+  assert.equal(page.session.view().event.id, 'craft');
+  page.step();
+  assert.equal(page.data.round, fixture.life.trace.length + 1);
   assert.deepEqual(storage.get('wheel.mini.40'), fixture.life);
   assert.equal(storage.get('wheel.mini.41').rulesRevision, 40);
 });

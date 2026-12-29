@@ -162,7 +162,6 @@ export interface GameState {
   ancestry?: LineageRecord;
   traits?: string[];
   mode?: string;
-  difficulty?: '标准' | '逆境' | '闲游';
   vocation?: string | null;
   body?: string;
   clan?: string;

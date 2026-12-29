@@ -1,3 +1,5 @@
+import { stepYears } from '../engine/stats.ts';
+import { lifespan } from '../engine/longevity.ts';
 import { dateLabel } from '../engine/calendar.ts';
 import { evaluateEnding } from '../engine/ending.ts';
 import { lineageOf } from '../engine/heritage.ts';
@@ -15,7 +17,13 @@ export interface DashboardData {
   identity: string;
   energy: string;
   progress: string;
-  perks: string;
+  age: string;
+  realm: string;
+  date: string;
+  training: string;
+  stats: [string, string][];
+  opening: boolean;
+  birth: [string, string][];
   effect: string;
   features: string[];
   arc: string;
@@ -48,15 +56,6 @@ export interface WebRules extends RulesModule {
 export type BadgeDef = [string, string, (s: GameState) => unknown];
 
 export const numZh = (n: number): string => '零一二三四五六七八九'[n] ?? String(n);
-
-export const MARK_LABELS: Record<string, string> = {
-  丹心: '感知＋2',
-  余烬: '修炼＋7%',
-  兽魂: '防御＋9',
-  道心: '破境＋4',
-  故人: '免死一次',
-  商印: '商金＋30',
-};
 
 const ACTION_STAT_NAMES: Record<string, string> = {
   herbs: '灵草',
@@ -154,48 +153,38 @@ export function buildDashboardData(
   const boost = rules.rate(s) - 100;
   const baseWho = s.species || s.clan || s.route;
   const who = baseWho + (rules.beast(s) && s.sex ? '（' + s.sex + '）' : '');
-  const identity = [who || '斗破苍穹', s.age !== null ? s.age + '岁' : '', rn]
-    .filter(Boolean)
-    .join('  ·  ');
+  const identity = who || '命格初定';
+  const origin: Record<string, string> = {
+    自选: '浮世奇缘', 随机: '随机人生', 同期: '原著同期', 远古: '远古八族', 后世: '双帝之后',
+  };
   const energy =
     s.emperor && !s.upper
       ? '斗帝'
       : active
         ? (s.upper ? '灵力 ' : '修为 ') + s.exp + ' / ' + need
-        : !baseWho
-          ? '山河寻踪'
-          : s.origin || s.family || '';
+        : s.origin || s.family || '';
   const progress =
     (s.emperor && !s.upper ? 100 : need ? Math.min(100, (s.exp / need) * 100) : 0) + '%';
   const signed = (n: number) => (n < 0 ? '－' : '＋') + Math.abs(n);
   const line = rules.redline(s);
   const wait = rules.yearsLeft(s);
   const goal = ['斗者', '斗师', '大斗师', '斗灵', '斗王', '斗皇', '斗宗'][s.rank];
-  const stats = [
-    rev >= 41 && s.year != null ? dateLabel(s) : '',
-    s.upper
-      ? '诛魔点 ' + s.merit
-      : line && !s.ended
-        ? goal + '限龄 ' + line + '岁'
-        : wait
-          ? '冲帝还需' + wait + '年'
-          : '',
-    boost ? '修炼' + signed(boost) + '%' : '',
-    s.pass ? '破境' + signed(s.pass) : '',
-    s.scars ? '暗伤×' + s.scars : '',
-    s.armor ? '防御' + signed(s.armor) : '',
-    s.power ? '战力＋' + s.power : '',
-    s.ward ? '免死×' + s.ward : '',
+  const limit = lifespan(s);
+  const training = [];
+  if (active && !s.ended && !s.upper && !s.emperor && rev >= 53) {
+    training.push('每次修行约 ' + stepYears(s) + ' 年');
+  }
+  if (line && !s.ended) training.push(goal + '限龄 ' + line + ' 岁');
+  else if (wait && !s.ended) training.push('尚需沉淀 ' + wait + ' 年');
+  else if (active && Number.isFinite(limit) && rev >= 53) training.push('寿限 ' + limit + ' 岁');
+  const stats: [string, string][] = [
+    ['修炼', signed(boost) + '%'], ['破境', signed(s.pass)], ['防御', signed(s.armor)],
+    [s.upper ? '诛魔点' : '战力', s.upper ? String(s.merit) : signed(s.power)], ['暗伤', s.scars + ' 层'], ['免死', s.ward + ' 次'],
   ];
   const trialText =
     !s.ended && ['promote', 'ascend', 'greatUp'].includes(entry?.slot.id || '') && !fx && entry
       ? '本次突破率 ' + entry.options[0].weight + '%　失败 ' + (100 - entry.options[0].weight) + '%'
       : '';
-  const perks = s.route
-    ? stats.filter(Boolean).join('　')
-    : s.mode
-      ? [s.mode, s.difficulty].filter(Boolean).join(' · ')
-      : '八种出身　·　十二志向　·　百世因缘';
   const tags = [
     ...(s.traits || []),
     s.reborn && '重塑肉身',
@@ -227,6 +216,7 @@ export function buildDashboardData(
     ...s.loot.slice(-2),
   ];
   const feature = [
+    s.mark && '前世印记 · ' + s.mark,
     ...tags,
     s.disciple ? '药老弟子' : s.ringOwner ? '骨炎戒' : '',
     s.bloodAwake ? '帝血觉醒' : '',
@@ -258,65 +248,64 @@ export function buildDashboardData(
           : '修为已满，可冲关'
         : '距突破还差 ' + (need - s.exp) + ' 修为'
       : '';
-  const choiceHint = !s.ended && entry?.slot.choose && !fx ? '轻触场景查看行动与代价' : '';
   let effect: string;
   if (s.ended && rev >= 43) {
     const evaluation = evaluateEnding(s);
-    effect = `${s.ending === label ? '' : s.ending + ' · '}终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
+    effect = `终局评价 ${evaluation.grade} · ${evaluation.score}/100`;
   } else {
     effect = s.ended
       ? s.ending === label
         ? ''
         : s.ending
-      : choiceHint || trialText || pfx.join(' · ') || xpHint;
+      : trialText || pfx.join(' · ') || xpHint;
   }
   return {
     identity,
     energy,
     progress,
-    perks,
-    effect,
+    age: s.age != null ? s.age + ' 岁' : '',
+    realm: rn,
+    date: rev >= 41 && s.year != null ? dateLabel(s) : '',
+    training: training.join(' · '),
+    stats,
+    opening: s.year == null,
+    birth: [
+      ['起点', origin[s.mode || ''] || ''], ['命格一', s.traits?.[0] || ''],
+      ['命格二', s.traits?.[1] || ''], ['种族', s.route || ''],
+    ],
+    effect: effect || (!fx && entry && (!entry.slot.choose || entry.slot.id === 'mode') ? entry.slot.why : ''),
     features: [...new Set(feature.filter((x): x is string => Boolean(x)))].slice(0, 18),
     arc: track + (chapter ? ' · ' + chapter : ''),
     period,
-    plot: s.year == null ? '开启旅程，揭晓出身与时代，遇到抉择时可自主选择。' : plot || '时间线未定',
+    plot: plot || '时间线未定',
   };
 }
 
 export function buildActionPrompt(next: PendingTurn | null, mode: string): ActionPromptData & { ariaLabel: string } {
-  const action = !next
-    ? '查看人生卡'
-    : ['craft', 'letterBrew'].includes(next.slot.id)
-      ? '查看药鼎'
-      : next.slot.choose
-        ? '进入抉择'
-        : '揭晓结果';
-  const title = next?.slot.title || '此生终章';
-  const heading =
-    next && mode === 'ready'
-      ? next.slot.choose
-        ? '可选行动 · ' + next.options.length
-        : '机缘 · ' + next.options.length + ' 种结果'
-      : title;
-  let hint =
-    next?.slot.why ||
-    (next?.slot.choose
-      ? next.options
-          .slice(0, 3)
-          .map((x) => x.option.label)
-          .join(' · ')
-      : '');
-  if (next && !next.slot.choose) {
+  const action = next ? '下一步' : '选择传承';
+  let heading = next?.slot.title || '再入轮回';
+  if (next && mode === 'ready') heading = next.slot.id === 'mode' ? '揭晓时代' : '继续此生';
+  let hint = '';
+  if (next && next.slot.id !== 'naturalEnd') {
     const total = next.options.reduce((n, x) => n + x.weight, 0);
-    const risk = next.options.filter((x) => x.option.f.death).reduce((n, x) => n + x.weight, 0);
-    if (risk) hint = '致命事件权重 ' + ((100 * risk) / total).toFixed(1) + '% · ' + hint;
+    const risk = next.options.filter((x) => x.option.f.death || x.option.f.d?.ward === -1)
+      .reduce((n, x) => n + x.weight, 0);
+    if (risk) {
+      const ward = next.options.some((x) => x.option.f.d?.ward === -1);
+      hint = (ward ? '遇险概率 ' : '陨落风险 ') + ((100 * risk) / total).toFixed(1) + '%' + (ward ? ' · 可免死' : '');
+    }
   }
-  return { heading, hint, action, ariaLabel: title + '，' + action };
+  return { heading, hint, action, ariaLabel: action };
 }
 
-export function computeAnswerFontSize(t: string): string {
-  const em = Array.from(t).reduce((a, c) => a + (/[\d.]/.test(c) ? 0.6 : 1), 0);
-  return (em <= 13.3 ? 6.4 : em <= 15.5 ? 5.6 : Math.min(5.75, 162 / em)) + 'cqw';
+export function recentEvents(lines: string[]) {
+  return lines.slice(-4).reverse().map((line) => {
+    const [event] = line.split(' ｜ ');
+    const match = /^(\d+)\. (.+?)岁 · (.+?)：(.+)$/.exec(event);
+    if (!match) return { time: '', title: '', result: event };
+    const [, round, age, title, result] = match;
+    return { time: age === '未知' ? '第' + round + '轮' : age + '岁', title, result };
+  });
 }
 
 export function buildLifeReport(s: GameState, rules: WebRules): HistoryEntry {

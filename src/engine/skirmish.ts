@@ -146,11 +146,10 @@ export function startSkirmish(s: {
   rank: number;
   armor: number;
   power: number;
-  difficulty?: string;
   fires?: string[];
 }): Battle {
   const maxHp = 32 + Math.min(30, Math.max(0, s.rank) * 4) + Math.min(12, Math.max(0, s.armor));
-  const bite = s.difficulty === '逆境' ? 13 : s.difficulty === '闲游' ? 7 : 10;
+  const bite = 12;
   const primary: EnemyUnit = {
     id: 'scorpion-1',
     name: '赤砂蝎',
@@ -188,14 +187,13 @@ export function startSkirmish(s: {
 }
 
 export function startEncounter(
-  s: { rank: number; armor: number; power: number; difficulty?: string; fires?: string[] },
+  s: { rank: number; armor: number; power: number; fires?: string[] },
   encounter: EncounterId,
 ): Battle {
   if (encounter === 'gorge') return startSkirmish(s);
-  const diffScale = s.difficulty === '逆境' ? 1.25 : s.difficulty === '闲游' ? 0.8 : 1;
   const maxHp = 42 + Math.min(38, Math.max(0, s.rank) * 4) + Math.min(16, Math.max(0, s.armor));
-  const bossBite = Math.round(13 * diffScale);
-  const minionBite = Math.round(8 * diffScale);
+  const bossBite = 13;
+  const minionBite = 8;
   const configs: Record<
     Exclude<EncounterId, 'gorge'>,
     { layout: ArenaLayout; damageBonus: number; log: string; enemies: EnemyUnit[] }
@@ -225,9 +223,9 @@ export function startEncounter(
       damageBonus: 9,
       log: '造化圣殿古碑震动！天妖凰圣子驱使古蟒与骸骨傀儡拦路，善用护铠（G）与异火（F）突围！',
       enemies: [
-        { id: 'boss', name: '妖凰圣子', kind: 'phoenixBoss', elite: true, x: 7, y: 2, hp: 44, max: 44, bite: Math.round(14 * diffScale), phase: 'hunt', aim: null },
-        { id: 'snake-a', name: '远古天魔蟒', kind: 'ancientSnake', x: 6, y: 0, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
-        { id: 'golem-b', name: '骸骨傀儡', kind: 'boneGolem', x: 7, y: 5, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+        { id: 'boss', name: '妖凰圣子', kind: 'phoenixBoss', elite: true, x: 7, y: 2, hp: 44, max: 44, bite: 14, phase: 'hunt', aim: null },
+        { id: 'snake-a', name: '远古天魔蟒', kind: 'ancientSnake', x: 6, y: 0, hp: 22, max: 22, bite: 9, phase: 'hunt', aim: null },
+        { id: 'golem-b', name: '骸骨傀儡', kind: 'boneGolem', x: 7, y: 5, hp: 22, max: 22, bite: 9, phase: 'hunt', aim: null },
       ],
     },
     starfield: {
@@ -235,9 +233,9 @@ export function startEncounter(
       damageBonus: 10,
       log: '三千星域紫焰翻腾！魂殿慕骨老人率铁护法与星炎傀儡设伏，破除魂锁方能镇压星焰！',
       enemies: [
-        { id: 'boss', name: '慕骨老人', kind: 'soulBoss', elite: true, x: 7, y: 2, hp: 48, max: 48, bite: Math.round(15 * diffScale), phase: 'hunt', aim: null },
-        { id: 'soul-a', name: '魂殿铁护法', kind: 'soulGuard', x: 6, y: 0, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
-        { id: 'puppet-b', name: '星炎傀儡', kind: 'starPuppet', x: 7, y: 5, hp: 22, max: 22, bite: Math.round(9 * diffScale), phase: 'hunt', aim: null },
+        { id: 'boss', name: '慕骨老人', kind: 'soulBoss', elite: true, x: 7, y: 2, hp: 48, max: 48, bite: 15, phase: 'hunt', aim: null },
+        { id: 'soul-a', name: '魂殿铁护法', kind: 'soulGuard', x: 6, y: 0, hp: 22, max: 22, bite: 9, phase: 'hunt', aim: null },
+        { id: 'puppet-b', name: '星炎傀儡', kind: 'starPuppet', x: 7, y: 5, hp: 22, max: 22, bite: 9, phase: 'hunt', aim: null },
       ],
     },
     abyss: {
@@ -245,9 +243,9 @@ export function startEncounter(
       damageBonus: 12,
       log: '魔域裂隙黑雾蔽日！域外天魔帝影携血魔将与骨魔将压境，唯有全力一战守住大千防线！',
       enemies: [
-        { id: 'boss', name: '天魔帝影', kind: 'demonBoss', elite: true, x: 7, y: 2, hp: 54, max: 54, bite: Math.round(16 * diffScale), phase: 'hunt', aim: null },
-        { id: 'demon-a', name: '血魔将', kind: 'bloodDemon', x: 6, y: 0, hp: 24, max: 24, bite: Math.round(10 * diffScale), phase: 'hunt', aim: null },
-        { id: 'demon-b', name: '骨魔将', kind: 'boneDemon', x: 7, y: 5, hp: 24, max: 24, bite: Math.round(10 * diffScale), phase: 'hunt', aim: null },
+        { id: 'boss', name: '天魔帝影', kind: 'demonBoss', elite: true, x: 7, y: 2, hp: 54, max: 54, bite: 16, phase: 'hunt', aim: null },
+        { id: 'demon-a', name: '血魔将', kind: 'bloodDemon', x: 6, y: 0, hp: 24, max: 24, bite: 10, phase: 'hunt', aim: null },
+        { id: 'demon-b', name: '骨魔将', kind: 'boneDemon', x: 7, y: 5, hp: 24, max: 24, bite: 10, phase: 'hunt', aim: null },
       ],
     },
   };

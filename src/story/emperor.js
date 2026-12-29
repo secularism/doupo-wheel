@@ -205,8 +205,8 @@ function* advance(s, parent) {
   while (!s.ended && s.exp >= need(s) && need(s)) {
     const b = B(s),
       k = s.rank;
+    if (yearsLeft(s) > 0) return;
     if (k === (b ? 9 : 11)) {
-      if (yearsLeft(s) > 0) return;
       yield* emperor(s, parent);
       return;
     }

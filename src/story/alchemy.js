@@ -9,6 +9,11 @@ const marks = {
   道心: { pass: 4 },
   故人: { ward: 1 },
   商印: { silver: 30 },
+  // 结局印记只在当次转生时提供，沿用单局 mark 字段回放。
+  劫痕: { armor: 6 },
+  长明: { sense: 1 },
+  静修: { rate: 5 },
+  行囊: { silver: 15 },
 };
 const lines36 = [
   '萧炎陨落',

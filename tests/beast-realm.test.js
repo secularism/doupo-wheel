@@ -29,7 +29,7 @@ test('beast atlas has 8 connected sites and valid specs', () => {
 });
 
 test('beast ruins boss fight and quest flow complete cleanly', () => {
-  let b = startEncounter({ rank: 7, armor: 10, power: 5, difficulty: '闲游' }, 'ruins');
+  let b = startEncounter({ rank: 7, armor: 10, power: 5 }, 'ruins');
   assert.equal(b.layout, 'ruins');
   assert.equal(b.enemies.length, 3);
   for (let i = 0; i < 48 && !b.outcome; i++) {

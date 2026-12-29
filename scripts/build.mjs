@@ -1,4 +1,3 @@
-import { samples } from '../src/data/samples.js';
 import { mini } from './mini.mjs';
 import { mobile } from './mobile.mjs';
 import { build } from 'esbuild';
@@ -7,9 +6,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export async function render() {
   const read = (p) => readFile(p, 'utf8');
-  const demos = Object.fromEntries(
-    await Promise.all(Object.keys(samples).map(async (id) => [id, await read(`dist/demos/${id}.json`)])),
-  );
   const [template, css, script] = await Promise.all([
     read('src/web/index.html'),
     read('src/web/style.css'),
@@ -17,7 +13,6 @@ export async function render() {
       entryPoints: ['src/web/app.ts'],
       write: false,
       metafile: true,
-      define: { SAMPLE_DATA: JSON.stringify(demos) },
       bundle: true,
       format: 'iife',
       charset: 'utf8',
@@ -54,6 +49,7 @@ if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const page = await render();
   await mkdir('dist', { recursive: true });
   await writeFile('dist/index.html', page);
+  await writeFile('dist/斗破苍穹-万世轮回.html', page);
   await mobile(page);
   await mini();
   console.log('Built dist/index.html', Buffer.byteLength(page), 'bytes');

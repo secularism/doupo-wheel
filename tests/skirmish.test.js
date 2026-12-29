@@ -19,7 +19,6 @@ const actor = () => ({
   rank: 2,
   age: 20,
   year: 2,
-  difficulty: '标准',
   desert: { node: 'gorge', clues: 3, prepared: 1 },
 });
 test('enemy navigates rocks, telegraphs before damage and input is immutable', () => {
@@ -58,16 +57,13 @@ test('range, energy, cooldown and obstacles gate actions, victory is achievable 
   assert.equal(b.enemy.hp, 0);
   assert.deepEqual(combatActions(b), []);
 });
-test('defeat, west exit and difficulty are distinct outcomes', () => {
-  let b = startSkirmish({ ...actor(), difficulty: '逆境' });
+test('defeat and west exit are distinct outcomes', () => {
+  let b = startSkirmish(actor());
   for (let i = 0; i < 48 && !b.outcome; i++) b = skirmishStep(b, 'rest');
   assert.equal(b.outcome, 'lost');
   assert.equal(b.hero.hp, 0);
   assert.equal(skirmishStep(startSkirmish(actor()), 'escape').outcome, 'escaped');
-  assert.ok(
-    startSkirmish({ ...actor(), difficulty: '闲游' }).bite <
-      startSkirmish({ ...actor(), difficulty: '逆境' }).bite,
-  );
+  assert.equal(startSkirmish(actor()).bite, 12);
 });
 test('battle victory rewards settle once through normal effects, retreat has no reward', () => {
   for (const retreat of [false, true]) {

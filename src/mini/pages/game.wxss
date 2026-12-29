@@ -25,43 +25,10 @@ page {
   letter-spacing: 4rpx;
   color: #ffda99;
 }
-.dial {
-  width: 530rpx;
-  height: 530rpx;
-  margin: 36rpx auto;
-  position: relative;
-}
-canvas {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  box-shadow: 0 0 0 4rpx #dbb271;
-  transition-property: transform;
-  transition-timing-function: ease-out;
-}
-.hub,
-.pointer {
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  top: 50%;
-}
-.hub {
-  border-radius: 50%;
-  background: #e2bf83;
-  color: #172136;
-  font-weight: bold;
-  line-height: 112rpx;
-  width: 112rpx;
-}
-.pointer {
-  top: 0;
-  color: #fff1bc;
-  font-size: 46rpx;
-}
 .result {
   line-height: 1.5;
-  margin-bottom: 18rpx;
+  margin: 70rpx 0;
+  font-size: 36rpx;
 }
 button {
   background: #d8b373;
@@ -70,24 +37,32 @@ button {
   margin: 14rpx auto;
   width: 100%;
 }
-.page .pick,
 .row button {
   border: 1px solid #7d6949;
   background: #19293b;
   color: #ffdb98;
 }
-.page .pick {
-  text-align: left;
-  line-height: 1.5;
-  padding: 20rpx;
-  width: 100%;
-}
-.pick text {
-  display: block;
-  color: #c9d9e4;
-  font-size: 24rpx;
-}
 .row button {
   width: 30%;
   padding: 16rpx 0;
+}
+.highlight {
+  text-align: left;
+  margin: 16rpx 0;
+}
+.page .mark {
+  padding: 16rpx 24rpx;
+  text-align: left;
+  background: #1b2b3e;
+  border: 2rpx solid #46576c;
+  color: #ffdb98;
+  line-height: 1.6;
+}
+.page .mark view {
+  color: #c1ced9;
+  font-size: 24rpx;
+}
+.page .mark.selected {
+  border-color: #f4cc84;
+  background: #38302a;
 }

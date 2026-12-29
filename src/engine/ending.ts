@@ -12,7 +12,7 @@ export function evaluateEnding(s: GameState): EndingEvaluation {
   add(
     '志业完成',
     s.vocation ? clamp((s.renown36 || 0) * 5 + (s.pathRank || 0) * 3, 0, 20) : 0,
-    s.vocation ? `${s.vocation} · 声望${s.renown36 || 0}` : '未选择志业',
+    s.vocation ? `${s.vocation} · 声望${s.renown36 || 0}` : '随缘修行',
   );
   add(
     '因果与传承',
@@ -28,7 +28,7 @@ export function evaluateEnding(s: GameState): EndingEvaluation {
   if (s.fallen && !s.reborn) add('结局代价', -8, '肉身陨落，残魂故事结束');
   else if (s.dead && s.endKind !== 'natural') add('结局代价', s.rank >= 7 ? -8 : -18, '在险境中陨落');
   else if (s.endKind === 'natural') add('结局代价', 0, '寿终正寝');
-  else add('结局代价', 0, '主动选择归宿');
+  else add('结局代价', 0, '功成归隐');
   const score = clamp(
     factors.reduce((sum, item) => sum + item.points, 0),
     0,
@@ -51,6 +51,6 @@ export function evaluateEnding(s: GameState): EndingEvaluation {
         ? '生命在险境中提前终止，评价保留已完成的修行与因果。'
         : s.endKind === 'natural'
           ? `自然寿终于${s.endLimit ?? lifespan(s)}岁，按终局时的积累评定。`
-          : '你主动为这一生选择了落点，评价依据是已经兑现的志业与传承。';
+          : '此生已定，评价依据是已经完成的志业与传承。';
   return { score, grade, reason, factors };
 }

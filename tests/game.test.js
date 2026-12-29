@@ -1,3 +1,4 @@
+import { randomStep } from '../src/engine/random-step.ts';
 import { CURRENT_REVISION } from '../src/engine/revision.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ import { Life } from '../src/engine/life.ts';
 import { Session } from '../src/engine/session.ts';
 import { WheelLife as frozen40 } from '../src/compat/v40.js';
 import { WheelLife as frozen41 } from '../src/compat/v41.js';
-import { initial } from '../src/engine/stats.ts';
+import { beastAge, initial, stepYears, yearsLeft } from '../src/engine/stats.ts';
 import { assessment } from '../src/engine/assessment.ts';
 import { heroStep, heroTier, duelLabel } from '../src/engine/progress.ts';
 import { vocations } from '../src/data/vocations.js';
@@ -18,16 +19,17 @@ const fixture = readFileSync('tests/fixtures/legacy.json', 'utf8');
 test('客户端只允许选择自主轮，拒绝过期请求和伪造结果', () => {
   const s = new Session(new Life(7).pack());
   assert.throws(() => s.advance(0, 9), /无效/);
-  for (const i of [0, 1, 0, 0]) s.advance(s.view().round, i);
-  assert.equal(s.view().actor.difficulty, '闲游');
-  assert.ok(s.view().actor.ward >= 2);
+  for (const i of [0, 0, 0]) s.advance(s.view().round, i);
+  assert.deepEqual(s.save().trace.map(([id]) => id), ['mode', 'gift0', 'gift1']);
+  assert.equal('difficulty' in s.view().actor, false);
+  assert.equal(s.view().actor.ward, 0);
   assert.equal(new Set(s.view().actor.traits).size, 2);
   assert.throws(() => s.advance(0, 0), /过期/);
-  assert.throws(() => s.advance(4, 0), /转盘/);
+  assert.throws(() => s.advance(3, 0), /转盘/);
   const copy = new Session(s.save());
-  assert.deepEqual(copy.advance(4), s.advance(4));
+  assert.deepEqual(copy.advance(3), s.advance(3));
   const invalid = s.save();
-  invalid.trace[4][1]++;
+  invalid.trace[3][1]++;
   assert.throws(() => new Session(invalid), /轮次/);
 });
 test('两代存档各自回放', () => {
@@ -126,3 +128,60 @@ for (const [Engine, label, seeds] of [
       assert.ok(l.state.path);
       assert.deepEqual(Engine.restore(l.pack()).state, l.state);
     });
+
+test('随机人生在丹塔封闭时自动退出，随后可读档直至终局', () => {
+  const life = new Life(53);
+  while (!life.state.ended) {
+    const turn = randomStep(life);
+    if (turn.slot.id === 'centralWindow') {
+      assert.equal(turn.options.length, 1);
+      assert.equal(life.state.central.stage, 'complete');
+    }
+    assert.ok(life.count < 6000);
+  }
+  assert.ok(life.trace.some(([id]) => id === 'centralWindow'));
+  assert.deepEqual(Life.restore(life.pack()).state, life.state);
+});
+
+test('4.6 原存档继续按 52 号规则结算，网页和小程序一致', () => {
+  const { run } = decode(readFileSync('tests/fixtures/v52.json', 'utf8'));
+  const session = new Session(run.pack());
+  while (run.peek()) {
+    randomStep(run);
+    session.advanceRandom(session.view().round);
+  }
+  assert.equal(run.count, 51);
+  assert.equal(run.state.ending, '异火焚身，止步一星大斗师');
+  assert.deepEqual(session.save(), run.pack());
+});
+
+test('种族影响闭关跨度，魔兽修为足够仍要沉淀血脉', () => {
+  const actor = { ...initial(), rank: 4, age: 120, since: 120 };
+  const span = (route) => stepYears({ ...actor, route });
+  assert.ok(span('人类') < span('蛇人族'));
+  assert.ok(span('蛇人族') < span('魔兽'));
+  assert.ok(span('魔兽') < span('太虚古龙'));
+  assert.equal(beastAge('九幽地冥蟒', 4), 114);
+  const beast = { ...actor, route: '九幽地冥蟒' };
+  assert.ok(yearsLeft(beast) >= 50);
+  assert.equal(yearsLeft({ ...beast, age: 120 + yearsLeft(beast) }), 0);
+});
+
+test('血脉沉淀遇史事时分段推进，修满年限后才能破境', () => {
+  const run = new Life(7);
+  let tempered = false;
+  while (run.peek()) {
+    const turn = run.peek();
+    if (turn.slot.id === 'bloodTemper') {
+      tempered = true;
+      const years = turn.after.age - run.state.age;
+      assert.ok(years > 0 && years <= yearsLeft(run.state));
+      assert.equal(years, turn.after.year - run.state.year);
+    }
+    if (turn.slot.id === 'promote') assert.equal(yearsLeft(run.state), 0);
+    randomStep(run);
+    assert.ok(run.count < 6000);
+  }
+  assert.ok(tempered);
+  assert.deepEqual(Life.restore(run.pack()).state, run.state);
+});

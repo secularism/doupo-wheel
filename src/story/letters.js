@@ -313,7 +313,7 @@ function* finale(s, parent) {
 }
 
 function* rescue(s, parent) {
-  const danger = s.difficulty === '闲游' ? 4 : s.difficulty === '逆境' ? 22 : 12;
+  const danger = 18;
   const odds = 100 - danger - 25;
   const help = ['一苇截江身', '借翎御风法', '踏苔回风步', '折界寸行诀', '无灯潜行步', '踏露追风诀'].find(
     (n) => learnt(s, n),

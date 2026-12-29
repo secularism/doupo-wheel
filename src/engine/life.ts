@@ -112,7 +112,7 @@ class Life implements WheelLifeLike {
     }
     if (visit) menu = addOuting(s, menu, visit);
     if (
-      menu.length < 2 ||
+      menu.length < (slot.choose ? 1 : 2) ||
       new Set(menu.map((x) => x.label)).size !== menu.length ||
       menu.some((x) => !(x.w > 0) || !x.label)
     )

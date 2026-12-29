@@ -51,21 +51,21 @@ test('十七种魔兽返祖互异，化形后仍可回巢，闭关百年不跳�
     }
   assert.equal(arts.size, 17);
 });
-test('三档猎场概率与免死、陨落分开结算', () => {
-  for (const [difficulty, risk] of Object.entries({ 闲游: 3, 标准: 11, 逆境: 21 }))
-    for (const ward of [0, 1]) {
-      const s = { ...actor(), difficulty, ward };
-      visit(s, 0);
-      s.age++;
-      assert.deepEqual(
-        visit(s, 1).options.map((o) => o.w),
-        [75 - risk, 25, risk],
-      );
-      visit(s, 1, 2);
-      assert.equal(!!s.dead, !ward);
-      assert.equal(s.ward, 0);
-      assert.equal(s.den.log.length, 2);
-    }
+test('猎场概率与免死、陨落分开结算', () => {
+  const risk = 18;
+  for (const ward of [0, 1]) {
+    const s = { ...actor(), ward };
+    visit(s, 0);
+    s.age++;
+    assert.deepEqual(
+      visit(s, 1).options.map((o) => o.w),
+      [75 - risk, 25, risk],
+    );
+    visit(s, 1, 2);
+    assert.equal(!!s.dead, !ward);
+    assert.equal(s.ward, 0);
+    assert.equal(s.den.log.length, 2);
+  }
 });
 test('各条守巢、盟约与分粮路径都可完成，不透支口粮', () => {
   function walk(s) {
@@ -87,12 +87,12 @@ test('各条守巢、盟约与分粮路径都可完成，不透支口粮', () =>
   }
   assert.ok(walk({ ...actor(), beastKing: true }) > 100);
 });
-test('旧局驿书独立回放，新局种子2在世归隐，逐章恢复', () => {
+test('旧局驿书独立回放，新局种子1在世归隐，逐章恢复', () => {
   const old = decode(readFileSync('tests/fixtures/v46.json', 'utf8')).run;
   assert.equal(revision(old), 46);
   assert.equal(old.peek().slot.id, 'letters');
   assert.equal(new Session(old.pack()).save().rulesRevision, 46);
-  const r = new Life(2);
+  const r = new Life(1);
   while (!r.state.ended && r.count < 250) {
     const p = r.peek();
     if (p.slot.id === 'den') assert.deepEqual(Life.restore(r.pack()).state, r.state);
@@ -107,7 +107,7 @@ test('旧局驿书独立回放，新局种子2在世归隐，逐章恢复', () =
       );
     r.commit();
   }
-  assert.equal(r.state.retiredAt, 144);
+  assert.equal(r.state.retiredAt, 754);
   assert.equal(r.state.den.log.length, 6);
   assert.match(endingReason(r.state), /仍然在世/);
   assert.deepEqual(Life.restore(r.pack()).state, r.state);

@@ -71,7 +71,7 @@ function rescue(s, parent) {
 function* hunt(s, parent) {
   const a = s.den,
     [, , track, art] = grounds[s.family];
-  const risk = { 闲游: 3, 标准: 11, 逆境: 21 }[s.difficulty] ?? 11;
+  const risk = 18;
   const huntWin = 75 - risk;
   const choice = yield qChoice(
     'den',

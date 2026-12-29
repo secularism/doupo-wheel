@@ -61,7 +61,7 @@ export function VaultPanel(props: VaultPanelProps) {
   return (
     <>
       <Section title="本机自动续玩">
-        {'兼容 3.6 至 4.0 存档导入，旧局沿用旧规则，重开切换到 4.1。每轮结算后保存。用相同浏览器从原路径打开可自动恢复。移动文件、清理缓存或更换设备前请导出存档。\n当前 ' +
+        {'旧局沿用存档中的规则。每次推进后自动保存。用相同浏览器从原路径打开可自动恢复。移动文件、清理缓存或更换设备前请导出存档。\n当前 ' +
           props.roundCount +
           ' 轮 · ' +
           props.savedText}
@@ -183,7 +183,7 @@ export function VaultPanel(props: VaultPanelProps) {
         />
       )}
       <Section title="操作提示">
-        {'轻触场景或按空格继续。由你决定行动，随机结果按原有概率揭晓。自动模式会停在抉择处。\n“天下”看人物与世界变化，“机缘”看志业和材料。“轮回”可查最近八世。'}
+        {'点击「下一步」随机揭晓事件。终局后选择一枚印记，确认后进入下一世。\n在「轮回」中可查看最近八世、机缘、天下和图鉴。'}
       </Section>
       {book.history[0]?.ancestry && (
         <Section title="上一世留下的传承">
@@ -223,106 +223,10 @@ export function LoadPreviewPanel({
   );
 }
 
-export function SampleMenuPanel({
-  isTrial,
-  samples,
-  onReturn,
-  onStartSample,
-}: {
-  isTrial: boolean;
-  samples: Record<string, string>;
-  onReturn: () => void;
-  onStartSample: (id: string) => void;
-}) {
-  return (
-    <>
-      {isTrial && <ActionRow items={[['返回原进度', onReturn]]} />}
-      <Section title="山河寻踪">
-        旧门只剩十七户人家。留下修补散卷，还是拿走过冬的商金？从雪夜开始，或直接跳到门人表决。
-      </Section>
-      <div className="samples">
-        {Object.entries(samples).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => onStartSample(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <Section title="独立试玩">
-        每个入口都从固定回合开始。试玩期间不会写入正式进度和图鉴。点击顶部退出试玩，再选返回原进度。
-      </Section>
-    </>
-  );
-}
-
 export function SaveErrorPanel() {
   return (
     <Section title="已保留原记录">
       可从存档面板导入备份，或点击重开启用新的自动存档。浏览器禁用存储时请手动导出。
     </Section>
-  );
-}
-
-export function AutoPanel({
-  initialSettings,
-  storageBroken,
-  onQuickStart,
-  onCustomStart,
-}: {
-  initialSettings: {
-    breakthrough: boolean;
-    story: boolean;
-    fire: boolean;
-    resources: boolean;
-    danger: boolean;
-  };
-  storageBroken: boolean;
-  onQuickStart: (mode: '突破' | '剧情' | '到底') => void;
-  onCustomStart: (settings: {
-    breakthrough: boolean;
-    story: boolean;
-    fire: boolean;
-    resources: boolean;
-    danger: boolean;
-  }) => void;
-}) {
-  const draft = { ...initialSettings };
-  return (
-    <>
-      <Section title="始终由你做决定">遇到自主选择自动暂停。再次点击“暂停”可随时停止。极速模式适合长局。</Section>
-      {(
-        [
-          ['到下一次突破', '突破'],
-          ['到关键剧情或危机', '剧情'],
-          ['到终局，仅停在自主选择', '到底'],
-        ] as const
-      ).map(([label, mode]) => (
-        <ActionRow key={mode} items={[[label, () => onQuickStart(mode)]]} />
-      ))}
-      <Section title="自定义暂停条件">
-        自主选择始终暂停。取消下列选项允许自动执行对应随机轮，可能消耗资源或结束人生。
-      </Section>
-      {storageBroken && <p>已保存的自动设置不可用，当前使用安全默认设置。</p>}
-      {(
-        [
-          ['breakthrough', '大境界突破前暂停'],
-          ['story', '关键剧情前暂停'],
-          ['fire', '异火机缘前暂停'],
-          ['resources', '消耗商金、灵草、灵丹或免死前暂停'],
-          ['danger', '可能身亡时暂停'],
-        ] as const
-      ).map(([key, label]) => (
-        <label className="auto-setting" key={key}>
-          <input
-            type="checkbox"
-            defaultChecked={draft[key]}
-            onChange={(e) => {
-              draft[key] = e.target.checked;
-            }}
-          />
-          {label}
-        </label>
-      ))}
-      <ActionRow items={[['按自定义条件开始', () => onCustomStart({ ...draft })]]} />
-    </>
   );
 }

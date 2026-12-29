@@ -2,7 +2,7 @@ import type { GameState } from './types.ts';
 import { B, capRank, flag, privilege, clamp, plus, need, level, str, S, J } from './stats.ts';
 const bases = [
   [87, 81, 74, 64, 54, 44, 35, 30, 25, 21, 17, 10],
-  [0, 78, 72, 64, 53, 43, 32, 26, 20, 9],
+  [0, 65, 59, 51, 42, 34, 27, 22, 17, 9],
 ];
 function odds(s: GameState) {
   const k = Math.max(0, s.rank),
@@ -30,13 +30,12 @@ function odds(s: GameState) {
     : k < 5
       ? Math.min(99, 96 - k * 3 + (birth > 0 ? 4 : 0))
       : Math.max(48, 88 - 3 * k);
-  const difficulty = ({ 逆境: -8, 闲游: 8 } as Record<string, number>)[s.difficulty!] || 0;
   const chance = clamp(
-    base + difficulty + birth + bonus + soul + blood + med + arts + help + retry - scars,
+    base + birth + bonus + soul + blood + med + arts + help + retry - scars,
     5,
     ceiling,
   );
-  return { difficulty, base, birth, bonus, soul, blood, med, arts, help, retry, scars, ceiling, chance };
+  return { base, birth, bonus, soul, blood, med, arts, help, retry, scars, ceiling, chance };
 }
 const trialChance = (s: GameState) => odds(s).chance;
 function explainOdds(s: GameState) {
@@ -44,7 +43,6 @@ function explainOdds(s: GameState) {
   return [
     '基础' + v.base + '%',
     ...Object.entries({
-      难度: v.difficulty,
       出身: v.birth,
       破境: v.bonus,
       灵魂: v.soul,

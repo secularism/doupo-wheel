@@ -1,3 +1,4 @@
+import { lifespan } from '../engine/longevity.ts';
 import { nextStop, timeline } from './timeline.js';
 import { o, q, buff, qChoice } from './../engine/options.ts';
 import { finish } from './milestones.js';
@@ -6,7 +7,7 @@ function* ageExit(s, parent) {
   const edge = redline(s);
   if (!edge || s.age < edge || s.ended) return;
   const goal = limitsName[s.rank],
-    why = edge + '岁尚未达到' + goal + '，这是修炼进度提醒。可继续十年，或自主选择归宿；不是自然寿限';
+    why = edge + '岁尚未达到' + goal + '，这是修炼进度提醒。此后可能继续修行十年，也可能就此归隐';
   const end = (title, w, desc = title) =>
     finish(title, w, desc, { set: { retiredAt: s.age, missed: goal } });
   const list = [
@@ -27,12 +28,12 @@ function* ageExit(s, parent) {
     flag(s, '内院') && end('留任迦南导师', 4),
     s.friend && end('与挚友开办商会', 4),
   ];
-  yield qChoice('ageExit', '修炼进度 · 是否继续', list, parent, why);
+  yield qChoice('ageExit', '修炼进度 · 去留', list, parent, why);
 }
 function* deepTrain(s, parent) {
   const left = yearsLeft(s),
     next = nextStop(s);
-  const dt = Math.min(left, next ? next[0] - s.year : left);
+  const dt = Math.min(lifespan(s) - s.age, left, next ? next[0] - s.year : left);
   const med = yield q(
     'temper',
     '帝境沉淀',

@@ -1,12 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { Library } from '../data/library.js';
 import { assessment } from '../engine/assessment.ts';
 import { dateLabel } from '../engine/calendar.ts';
 import { evaluateEnding } from '../engine/ending.ts';
-import { inscription } from '../engine/heritage.ts';
-import { endingReason, lifespan } from '../engine/longevity.ts';
+import { endingSummary, inscription, MARK_LABELS } from '../engine/heritage.ts';
+import { lifespan } from '../engine/longevity.ts';
 import type { BookRecord, GameState, HistoryEntry, OptionItem, PendingTurn } from '../engine/types.ts';
 import { worldReport } from '../engine/world.ts';
 import { denReport } from '../story/den.js';
@@ -15,8 +15,7 @@ import { houseReport } from '../story/school.js';
 import { zone } from '../story/timeline.js';
 import { createEndingCardDataUrl, downloadImage } from './ending-card.ts';
 import { atlas } from './landscapes.js';
-import { VesselCanvas } from './vessel-canvas.tsx';
-import { MARK_LABELS, numZh, pathsOf, type BadgeDef, type WebRules } from './view-model.ts';
+import { numZh, pathsOf, type BadgeDef, type WebRules } from './view-model.ts';
 
 let panelRoot: Root | undefined;
 
@@ -128,6 +127,7 @@ export function ProfilePanel({
       (isBeast && s.sex ? '（' + s.sex + '）' : '') +
       (s.era ? ' · ' + s.era : ''),
     '【境界】' + (rules.realm(s) || '未入流') + (s.age == null ? '' : ' · ' + s.age + '岁'),
+    s.mark ? '【前世印记】' + s.mark + ' · ' + MARK_LABELS[s.mark] : '',
     s.origin ? '【出身/栖息】' + s.origin : '',
     s.office ? '【身份地位】' + s.office + '（声望 ' + s.standing + '）' : '',
     s.body ? '【特殊体质】' + s.body : '',
@@ -216,7 +216,7 @@ export function GoalsPanel({
       {rev >= 46 && (
         <>
           <Section title="万里驿书">
-            {letterReport(s).join('\n') || '安排人生时选择万里驿书。志业一卷，山河六卷，结满三卷可赴终约。'}
+            {letterReport(s).join('\n') || '修炼途中有机会收到万里驿书。志业一卷，山河六卷，结满三卷可赴终约。'}
           </Section>
           <ActionRow items={[['查阅六方丹谱', onOpenFormulas]]} />
         </>
@@ -307,7 +307,7 @@ export function GoalsPanel({
                 max={2}
                 detail={
                   s.academy.bossDefeated
-                    ? '炎蜥统领已伏，可前往定夺心炎去向'
+                    ? '炎蜥统领已伏，心炎归属未定'
                     : '收集线索并深入塔底迎战炎狱双卫'
                 }
               />
@@ -332,7 +332,7 @@ export function GoalsPanel({
       )}
       {rev >= 43 && (
         <Section title="寿元与结束条件">
-          {`当前${s.age ?? '未知'}岁。${Number.isFinite(lifespan(s)) ? '本局自然寿限' + lifespan(s) + '岁' : '已超出凡俗寿限'}。寿限是游戏平衡参数。归隐、志业完成后退场由你选择；主动险地与其他危险剧情可能遇险身亡。破境进度提醒可以选择继续，不等于寿终。`}
+          {`当前${s.age ?? '未知'}岁。${Number.isFinite(lifespan(s)) ? '本局自然寿限' + lifespan(s) + '岁' : '已超出凡俗寿限'}。寿限是游戏平衡参数。归隐、志业完成或遇险都可能提前结束一世。`}
         </Section>
       )}
       {rev >= 41 && s.rank >= 0 && !s.ended && (
@@ -340,9 +340,9 @@ export function GoalsPanel({
           {dateLabel(s) +
             '\n' +
             (entry?.slot.id === 'plan'
-              ? '本轮可安排事务。关闭面板并进入场景，选择修炼、游历、坊市、炼丹或寄信。'
+              ? '本轮随机安排修炼、游历、坊市、炼丹或寄信等事务。'
               : s.roundsLived < (Number(s.planUntil) || 0)
-                ? '连续修炼安排尚余 ' + ((Number(s.planUntil) || 0) - s.roundsLived) + ' 次，重大抉择仍会暂停。'
+                ? '连续修炼安排尚余 ' + ((Number(s.planUntil) || 0) - s.roundsLived) + ' 次。'
                 : '完成当前事件后，在下一次修炼前安排事务。') +
             '\n游戏纪年每年360日，每月30日。事务耗时独立累计，随后继续修炼；跨年优先处理剧情。'}
         </Section>
@@ -364,7 +364,7 @@ export function GoalsPanel({
         {v
           ? `志业 ${s.renown36} / 3　已历 ${s.chapter36} / 4 章\n${s.chapter36 < 4 ? '下一章　' + v[s.chapter36] : '终章已过'}\n${v[5]}。四章历练后立功三次可直接归隐。`
           : s.chapter36 === 4
-            ? '已选择精简支线，按地域与年份触发机缘。'
+            ? '随缘修行，按地域与年份触发机缘。'
             : '开启旅程，揭晓出身、时代和天赋。选好修炼去处后，可再选一项终身志向。'}
       </Section>
       {s.rank >= 0 && !s.ended && (
@@ -483,7 +483,7 @@ export function TiesPanel({
       {s.route && rev >= 38 && (
         <>
           <Section title={'驻地 · ' + (s.upper ? '大千世界' : s.region || zone(s))}>
-            {'加玛　沙漠　黑角域　兽域　中州\n选择志向后，异地大事可选择赶路或留在当地。'}
+            {'加玛　沙漠　黑角域　兽域　中州\n立志后遇到异地大事，可能赶路或留在当地。'}
           </Section>
           <AtlasView region={s.upper ? '大千世界' : zone(s)} />
           {s.world && <Section title="故人行迹 · 年度推演">{worldReport(s)}</Section>}
@@ -526,7 +526,6 @@ export function CollectionPanel({
   badges,
   onOpenLegacy,
   onOpenFires,
-  onOpenVessel,
 }: {
   seenCount: number;
   book: BookRecord;
@@ -534,7 +533,6 @@ export function CollectionPanel({
   badges: BadgeDef[];
   onOpenLegacy: () => void;
   onOpenFires: () => void;
-  onOpenVessel: () => void;
 }) {
   return (
     <>
@@ -542,7 +540,6 @@ export function CollectionPanel({
         items={[
           ['原版藏品 · ' + seenCount, onOpenLegacy],
           ['异火谱', onOpenFires],
-          ['碧落鼎', onOpenVessel],
         ]}
       />
       <Section title={'世界线　' + book.worlds.length + ' / ' + lines36.length}>
@@ -574,41 +571,25 @@ export function FireListPanel({ seen, fireInfo }: { seen: Set<string>; fireInfo:
   );
 }
 
-export function VesselPanel({
-  state,
-  onBack,
-}: {
-  state: Pick<GameState, 'fires' | 'pill'>;
-  onBack: () => void;
-}) {
-  return (
-    <>
-      <VesselCanvas state={state} />
-      <Section title="拖动鼎身或按左右键旋转">
-        {`丹术 ${state.pill} 品　异火 ${state.fires.length} 种\n炼丹时在山野休整选择开炉。获得异火后炉光转为赤金。`}
-      </Section>
-      <ActionRow items={[['返回图鉴', onBack]]} />
-    </>
-  );
-}
-
 export function CyclePanel({
   book,
   ended,
   onSummary,
-  onRenew,
-  onUnlockMark,
+  onOpenGoals,
+  onOpenTies,
+  onOpenCollection,
 }: {
   book: BookRecord;
   ended: boolean;
   onSummary: () => void;
-  onRenew: (mark?: string) => void;
-  onUnlockMark: (mark: string) => void;
+  onOpenGoals: () => void;
+  onOpenTies: () => void;
+  onOpenCollection: () => void;
 }) {
   return (
     <>
       <Section title={'轮回点 ' + book.points}>
-        每世可携带一枚已解锁的印记，无需消耗。每满 30 点可永久唤醒一枚未得印记。新一世有机会进入独立的前世秘境。
+        每世结束时，从本世所得和历世解锁的印记中选择一枚转生。
       </Section>
       {book.history[0]?.ancestry && (
         <Section title="上一世留下的传承">
@@ -616,13 +597,11 @@ export function CyclePanel({
         </Section>
       )}
       {ended && <ActionRow items={[['查看此生', onSummary]]} />}
-      <ActionRow items={[['不带印记 · 重开', () => onRenew()]]} />
-      {Object.entries(MARK_LABELS).map(([name, desc]) =>
-        book.marks.includes(name) ? (
-          <ActionRow key={name} items={[[name + ' · ' + desc + '　转生', () => onRenew(name)]]} />
-        ) : book.points >= 30 ? (
-          <ActionRow key={name} items={[['解锁 ' + name + ' · ' + desc + '　30 点', () => onUnlockMark(name)]]} />
-        ) : null,
+      <ActionRow items={[['机缘', onOpenGoals], ['天下', onOpenTies], ['图鉴', onOpenCollection]]} />
+      {book.marks.length > 0 && (
+        <Section title="已解锁印记">
+          {book.marks.map((name) => name + ' · ' + MARK_LABELS[name]).join('\n')}
+        </Section>
       )}
       <Section title="印记来源">
         {'丹心 · 三品丹师　余烬 · 获得异火\n兽魂 · 魔兽出身　道心 · 七阶或斗宗\n故人 · 挚友或后继　商印 · 留存四十商金'}
@@ -637,50 +616,67 @@ export function CyclePanel({
 }
 
 export function EndingSummaryPanel({
-  state: s,
-  rev,
-  book,
-  ruleLabelText,
-  report,
-  onExportText,
-  onCycle,
+  state: s, rev, book, summary, ruleLabelText, report, onExportText, onInherit,
 }: {
   state: GameState;
   rev: number;
   book: BookRecord;
+  summary: ReturnType<typeof endingSummary>;
   ruleLabelText: string;
   report: HistoryEntry;
   onExportText: () => void;
-  onCycle: () => void;
+  onInherit: (name: string) => void;
 }) {
-  const imageSrc = createEndingCardDataUrl(s, book.lives, ruleLabelText, report);
+  const [selected, setSelected] = useState('');
+  const imageSrc = useMemo(() => createEndingCardDataUrl(s, book.lives, ruleLabelText, report),
+    [s, book.lives, ruleLabelText, report]);
   const evaluation = rev >= 43 ? evaluateEnding(s) : null;
+  const lives = Math.max(1, book.lives);
   return (
-    <>
-      {s.den && <Section title="白耳族谱">{denReport(s)}</Section>}
-      {s.letters && (
-        <Section title="驿路余音">{letterReport(s).join('\n') || '药匣随身，信尚未启。'}</Section>
+    <div className="ending">
+      <div className="ending-hero" data-death={summary.died}>
+        <div className="ending-kicker">第 {lives} 世　·　{summary.kind}</div>
+        <h3>{summary.cause}</h3>
+        <div>{summary.identity}{s.vocation && ' · ' + s.vocation}</div>
+        <div className="ending-stats">
+          <div><small>{summary.died ? '享年' : '归隐时'} </small><strong>{s.age == null ? '未知' : s.age + '岁'}</strong></div>
+          <div><small>最终境界</small><strong>{summary.realm}</strong></div>
+          {evaluation && <div><small>{evaluation.grade}</small><strong>{evaluation.score} 分</strong></div>}
+        </div>
+      </div>
+      {summary.highlights.length > 0 && (
+        <ul className="ending-highlights">
+          {summary.highlights.map((line) => <li key={line}>{line}</li>)}
+        </ul>
       )}
-      {rev >= 43 && evaluation && (
-        <>
-          <Section title="本次结束依据">{endingReason(s)}</Section>
-          <Section title="这一生如何评判">
-            {`${evaluation.grade} · ${evaluation.score}/100\n${evaluation.reason}\n${evaluation.factors
-              .filter((item) => item.points !== 0)
-              .map((item) => `${item.points > 0 ? '+' : ''}${item.points} ${item.label} · ${item.detail}`)
-              .join('\n')}`}
-          </Section>
-        </>
-      )}
-      <img src={imageSrc} alt={`第 ${Math.max(1, book.lives)} 世\n${report.text}`} />
-      {report.ancestry && <Section title="留给下一世">{inscription(report.ancestry)}</Section>}
-      <ActionRow
-        items={[
+      <div className="inherit-heading"><b>选择传承</b><span>下一世可携带一枚</span></div>
+      <div className="inherit-options" role="group" aria-label="传承印记">
+        {summary.options.map(({ name, effect, source }) => (
+          <button key={name} type="button" aria-pressed={selected === name} onClick={() => setSelected(name)}>
+            <strong>{name}</strong><span>{effect}</span><small>{source}</small>
+          </button>
+        ))}
+      </div>
+      {report.ancestry && <p className="lineage-note">山门传承随前世因缘保留 · {inscription(report.ancestry)}</p>}
+      <details>
+        <summary>查看人生卡与评分明细</summary>
+        {evaluation && <Section title="评分明细">
+          {evaluation.factors.filter((item) => item.points !== 0)
+            .map((item) => (item.points > 0 ? '+' : '') + item.points + '　' + item.label + ' · ' + item.detail).join('\n') || evaluation.grade}
+        </Section>}
+        {s.den && <Section title="白耳族谱">{denReport(s)}</Section>}
+        {s.letters && <Section title="驿路余音">{letterReport(s).join('\n') || '药匣随身，信尚未启。'}</Section>}
+        {imageSrc ? <img src={imageSrc} alt={'第 ' + lives + ' 世\n' + report.text} /> : <section>{report.text}</section>}
+        <ActionRow items={[
           ['保存图片', () => downloadImage('此生终章.png', imageSrc)],
           ['导出纪事', onExportText],
-          ['再入轮回', onCycle],
-        ]}
-      />
-    </>
+        ]} />
+      </details>
+      <div className="inherit-footer">
+        <button type="button" disabled={!selected} onClick={() => onInherit(selected)}>
+          {selected ? '继承「' + selected + '」并转生' : '请先选择一枚印记'}
+        </button>
+      </div>
+    </div>
   );
 }

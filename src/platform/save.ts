@@ -24,6 +24,7 @@ const chapters = new Map([
   [50, '4.4 · 龙凰遗迹'],
   [51, '4.5 · 丹塔星域'],
   [52, '4.6 · 大千天域'],
+  [53, '万世轮回 · 岁月与劫数'],
 ]);
 export const ruleLabel = (rev: number) => chapters.get(rev) ?? String(rev / 10);
 export function revision(run: WheelLifeLike) {

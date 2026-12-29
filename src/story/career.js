@@ -28,7 +28,7 @@ function* vocation(s, parent) {
       field('随缘 · 精简支线', 'chapter36', 4, '沿用原版地域与年代触发，跳过志业和额外支线'),
     ],
     parent,
-    '志向与门派并行。每三次修行推进一章，四章中立功三次可选择专属归宿。',
+    '志向与门派并行。每三次修行推进一章，四章中立功三次有机会达成专属归宿。',
   );
 }
 function* work36(s, parent) {
@@ -116,9 +116,9 @@ function* work36(s, parent) {
   yield qChoice(
     'fulfil',
     '志业已成',
-    [finish(end, 1, end), buff('心愿已了，继续修行', { pass: 3 })],
+    [finish(end, 1, end), buff('心愿已了，继续修行', { pass: 3 }, B(s) ? 9 : 3)],
     choice.round,
-    '选择归隐将结束本局，继续可追求斗帝与大千世界',
+    '功成归隐，或继续追寻帝境',
   );
 }
 

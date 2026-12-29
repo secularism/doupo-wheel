@@ -6,7 +6,7 @@ import { camp, soulReturn } from '../story/camp.js';
 import { parting } from './../story/milestones.js';
 import { special } from './../story/beasts.js';
 import { treasure } from './../story/treasure.js';
-import { q, qChoice, o, xp, buff, die } from './options.ts';
+import { q, qChoice, o, xp, buff } from './options.ts';
 import { deepTrain, ageExit } from './../story/lifespan.js';
 import { revenge } from './../story/lineage.js';
 import { preEmperor, shelter, meet } from './../story/battle.js';
@@ -21,11 +21,12 @@ import { beginPath, personal } from './../story/paths.js';
 import { setup } from './../story/birth.js';
 import { planning } from '../story/planning.js';
 import { desertAftermath } from '../story/desert.js';
+import { drawPeril } from './peril.ts';
 import { lifespan } from './longevity.ts';
 import { deliver } from '../story/letters.js';
 function* run(s: GameState, random: () => number): Story {
-  yield* prologue(s, random);
-  yield* journey(s);
+  yield* prologue(s);
+  yield* journey(s, random);
   if (s.dead && s.endKind !== 'natural' && !s.upper && !s.emperor && !s.retiredAt && s.rank >= 7) {
     s.fallen = s.ending;
     s.dead = false;
@@ -38,11 +39,11 @@ function* run(s: GameState, random: () => number): Story {
         yield* beginPath(s, 1);
         yield* vocation(s, 1);
       }
-      yield* cultivate(s, 1);
+      yield* cultivate(s, 1, random);
     }
   }
 }
-function* journey(s: GameState): Story {
+function* journey(s: GameState, random: () => number): Story {
   yield* setup(s);
   if (s.ended) return;
   let anchor = 2;
@@ -57,9 +58,35 @@ function* journey(s: GameState): Story {
   if (s.ended) return;
   yield* advance(s, anchor);
   if (s.ended) return;
-  yield* cultivate(s, anchor);
+  yield* cultivate(s, anchor, random);
 }
-function* cultivate(s: GameState, anchor: number): Story {
+function trainingEvent(s: GameState, span: number, dt: number, tempering: boolean) {
+  if (tempering)
+    return q('bloodTemper', '血脉沉淀 · ' + dt + '年', [
+      o('闭关温养魔核', { dt }, 4, '修为已满，静待血脉成熟'),
+      buff('淬炼筋骨', { armor: 2 }, 1, { dt }),
+    ]);
+  const pct = B(s)
+    ? [3, 4, 5, 7, 9, 10, 12, 14, 17, 22]
+    : s.rank < 3
+      ? [24, 29, 34, 40, 48, 54, 61, 67, 75, 86]
+      : s.rank < 7
+        ? [13, 18, 23, 29, 34, 42, 49, 55, 63, 72]
+        : [6, 9, 12, 15, 19, 23, 28, 32, 36, 43];
+  const factor = rate(s),
+    elapsed = dt / span;
+  const vals = [
+    ...new Set(pct.map((n) => Math.max(1, Math.round((need(s) * n * factor * elapsed) / 10000)))),
+  ];
+  return q(
+    'grow',
+    (B(s) ? '潜修' : '修行') + dt + '年',
+    vals.map((n, j) => o('修为＋' + n, { dt, xp: n }, [1, 1, 2, 3, 4, 4, 3, 2, 2, 1][j] || 1)),
+  );
+}
+
+function* cultivate(s: GameState, anchor: number, random: () => number): Story {
+  let lastPeril = -1;
   for (let i = 0; !s.ended; i++) {
     if (s.age! >= lifespan(s)) {
       yield q(
@@ -82,6 +109,14 @@ function* cultivate(s: GameState, anchor: number): Story {
         anchor,
       );
       return;
+    }
+    if (i - lastPeril > 1) {
+      const peril = drawPeril(s, anchor, random);
+      if (peril) {
+        lastPeril = i;
+        anchor = (yield peril).round;
+        if (s.ended) return;
+      }
     }
     yield* deliver(s, anchor);
     yield* desertAftermath(s, anchor);
@@ -118,6 +153,7 @@ function* cultivate(s: GameState, anchor: number): Story {
       yield* ageExit(s, anchor);
       if (s.ended) return;
     }
+    if (s.age! >= lifespan(s)) continue;
     if (capRank(s) && s.exp >= need(s) && yearsLeft(s) > 0) {
       yield* deepTrain(s, anchor);
       if (s.ended) return;
@@ -127,32 +163,17 @@ function* cultivate(s: GameState, anchor: number): Story {
     }
     const span = stepYears(s),
       edge = redline(s);
-    if (s.age! >= lifespan(s)) continue;
+    const tempering = B(s) && s.exp >= need(s) && yearsLeft(s) > 0;
     const next = nextStop(s);
     const dt = Math.min(
       span,
+      tempering ? yearsLeft(s) : span,
       next ? (next[0] as number) - s.year! : span,
       edge ? edge - s.age! : span,
       lifespan(s) - s.age!,
     );
     if (dt < 1) throw Error('修炼时间异常 ' + s.age + ' ' + s.rank);
-    const pct = B(s)
-      ? [4, 6, 8, 10, 12, 14, 16, 19, 23, 29]
-      : s.rank < 3
-        ? [24, 29, 34, 40, 48, 54, 61, 67, 75, 86]
-        : s.rank < 7
-          ? [13, 18, 23, 29, 34, 42, 49, 55, 63, 72]
-          : [6, 9, 12, 15, 19, 23, 28, 32, 36, 43];
-    const factor = rate(s),
-      elapsed = dt / span;
-    const vals = [
-      ...new Set(pct.map((n) => Math.max(1, Math.round((need(s) * n * factor * elapsed) / 10000)))),
-    ];
-    const grow = yield q(
-      'grow',
-      dt + '年后修为',
-      vals.map((n, j) => o('修为＋' + n, { dt, xp: n }, [1, 1, 2, 3, 4, 4, 3, 2, 2, 1][j] || 1)),
-    );
+    const grow = yield trainingEvent(s, span, dt, tempering);
     anchor = grow.round;
     const historic = H.id(s.year) !== undefined;
     const visited = historic ? yield* timeline(s, anchor) : false;

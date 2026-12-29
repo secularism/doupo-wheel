@@ -29,7 +29,7 @@ test('central atlas has 8 connected sites and valid specs', () => {
 });
 
 test('central starfield boss fight and quest flow complete cleanly', () => {
-  let b = startEncounter({ rank: 8, armor: 12, power: 6, difficulty: '闲游' }, 'starfield');
+  let b = startEncounter({ rank: 8, armor: 12, power: 6 }, 'starfield');
   assert.equal(b.layout, 'starfield');
   assert.equal(b.enemies.length, 3);
   for (let i = 0; i < 48 && !b.outcome; i++) {

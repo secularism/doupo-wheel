@@ -1,3 +1,4 @@
+import { randomStep } from './random-step.ts';
 import type { SessionSavePack, SessionView, RulesModule, WheelLifeLike } from './types.ts';
 import { sessionRules } from './session-rules.ts';
 import { CURRENT_REVISION } from './revision.ts';
@@ -47,6 +48,11 @@ export class Session {
           }
         : null,
     };
+  }
+  advanceRandom(round: number) {
+    if (round !== this.#life.count) throw Error('过期操作');
+    const turn = randomStep(this.#life);
+    return { title: turn.slot.title, label: turn.options[turn.index].option.label, effect: turn.effect };
   }
   advance(round: number, index?: number) {
     const l = this.#life;

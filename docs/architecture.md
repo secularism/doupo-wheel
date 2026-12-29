@@ -1,39 +1,81 @@
-# 架构与协作审查
+# 万世轮回 · 玩法流程与架构
 
-基线为 bc8b10b。以下记录区分基线、当前分支的改动和后续任务。检查范围为 Git 历史、GitHub main 与 PR 状态、源码导入关系、关键入口、构建与现有测试。未做逐行全库审计，也没有测行覆盖率。
+随机推进版基于 4.6.0「大千天域」（`e863d0d`，rev52），新局采用 rev53。网页是主要游玩入口，PWA 和 Android 复用网页，小程序通过 Session 接入单局规则。文末的历史审查以 `bc8b10b` 为对照。
 
-## 单包决策与建模路径
+## 单局流程
 
-当前采用单仓单 npm 包。Web 和 PWA 共用同一页面，小程序由同一构建流程另行打包。三者共用回放、规则和测试，暂时不需要独立发布引擎。保留 npm、esbuild 和 Node Test。等编辑器或独立客户端需要单独安装、发布、隔离依赖时再评估 workspaces。增加 3D 视图本身不要求拆包。
+一世由多轮修炼组成。每轮修炼可以触发多次随机事件，每次提交才在回放记录里增加一条。排查事件触发时，先区分修炼次数、已提交的事件数和游戏内年月。
 
-- engine/arena.ts 定义格子与攻击范围。render/arena.ts 将格子映射到屏幕或三维空间。三维以地图中心为原点，Y 向上，沿 XZ 排列。Web 使用屏幕投影。世界投影仅通过测试，尚无实时 3D 战场。
-- 从 Session.view() 读取战斗动作 combatAction 和 index，再用 advance(round, index) 提交。模型拾取、键盘或触控都应映射到已有动作。画面帧率不推进战斗。
-- render/cauldron.ts 根据药鼎截面生成网格与材质，Web 负责 Canvas 投影和交互。运行 npm run model:export 生成 dist/models/cauldron.obj 与同名 MTL，保存在同一目录，Blender 导入 Wavefront OBJ 时使用 Y 向上。导出为静态网格，不含动画、贴图或碰撞体。
-- 当前版本号在 engine/revision.ts。engine/session-rules.ts 登记 rev40 起的单局版本，platform/save.ts 另外加载 rev36–39 的网页版旧规则。更新时保留原版快照及映射，更新章节名和夹具。
+~~~mermaid
+flowchart TD
+  A[起点、两枚命格] --> B[出身、道路、志业]
+  B --> C[前世因缘、时代事件、突破检查]
+  C --> D{寿元已尽？}
+  D -->|是| Z[终局报告与轮回簿]
+  D -->|否| P[随机险劫]
+  P -->|遇险身亡| J
+  P -->|存活| E[回信与前事后续]
+  E --> F{本轮可安排？}
+  F -->|是| G[随机事务与支线]
+  F -->|连续修炼中| H[周期事件与修炼]
+  G -->|继续修行| H
+  H --> I[时代节点、际遇、突破与归宿]
+  I -->|继续| D
+  G -->|结束| J{符合残魂条件？}
+  I -->|结束| J
+  J -->|否| Z
+  J -->|是| K[残魂抉择]
+  K -->|重生| D
+  K -->|落幕| Z
+  Z -->|选择一枚印记并确认转生| A
+~~~
 
-## 网页迁移范围
+主流程由 [run.ts](../src/engine/run.ts) 的三个生成器串联。图中省略了部分提前结束路径。
 
-网页入口已从原 1,601 行 `app.js` 拆分为严格 TypeScript / React 模块，主控制器 `src/web/app.ts` 仅负责生命周期编排、回合流转与持久化接线：
+- **run** 先执行 [prologue](../src/story/prologue.js)，再进入 journey。非自然死亡、境界索引至少为 7、未进入上界、未称帝且未退隐时，才会进入残魂分支。残魂重生继续本世。
+- **journey** 依次处理出身、道路和志业。有传承时触发归山与召集，有前世回响时处理记忆。首次时间线与突破检查后进入 cultivate。
+- **cultivate** 先查寿限，从第二轮修行起按种子抽取[险劫](../src/engine/peril.ts)，触发后间隔一轮。再处理回信、沙漠后续和[人生安排](../src/story/planning.js)。事务跨年时先处理时间线。之后按条件插入山门、志业、机缘与突破。[种族和境界](../src/engine/stats.ts)决定完整闭关跨度，下一个历史节点、限龄和自然寿限约束实际时长。魔兽修为已满但血脉尚未成熟时进入分段沉淀。修炼后再判断历史事件、个人剧情、突破和际遇。
 
-- `web/view-model.ts`：派生主界面人物/进度/行动提示、终局报表与存档摘要（纯逻辑，可独立单测 `tests/view-model.test.js`）。
-- `web/ending-card.ts`：生成 840×1080 终局人生卡片 Canvas 并封装文件/图片导出。
-- `web/ux.ts`：管理 Toast、背景主题、倍速、图鉴存储（试玩态隔离）、弹窗开关与焦点陷阱。
-- `web/panels.tsx` & `web/vault-panel.tsx`：用 React 接管 `#panelBody` 全部面板（人物、纪事、机缘、丹谱、天下、图鉴、碧落鼎、轮回、自动推进、六档位存档、试玩、终局与概率）。
-- `web/choices.tsx`：统一承载普通选项、山河地图、药鼎炼丹（`vessel-canvas.tsx`）、战斗面板（`combat-panel.tsx`）和沙漠探索面板（`desert-panel.tsx`），关闭弹窗或切回合时同步卸载清理计时器与 PixiJS 渲染器。
-- `web/battlefield.ts` & `web/combat-panel.tsx`：PixiJS 8 按需绘制战场地形、单位与 280ms 过渡特效（剑气、斗气冲击波、闪避残影、调息光环、蓄力预警）；SVG 保留预警脉冲与飘字，Canvas 不可用时自动降级。
-- `web/desert-map.ts` & `web/desert-panel.tsx`：PixiJS 8 按需绘制塔戈尔沙漠地形、沙丘、绿洲、道路与高亮预览路线，相邻可达节点高亮显示，Canvas 不可用时自动降级 SVG。
-- `web/academy-map.ts` & `web/academy-panel.tsx`：4.2 新增迦南学院内院 · 天焚炼气塔 PixiJS 8 探索地图（8 地标、火能与心炎抗性资源、SVG 降级）。
-- `web/region-map.ts` & `web/region-panel.tsx`：4.3–4.6 抽离的通用 PixiJS 8 区域探索地图框架，驱动 **加玛·云岚圣山**（`jiama`）、**兽域·龙凰遗迹**（`beast`）、**中州·丹塔星域**（`central`）与 **大千世界·大千天域**（`upper`）四大主题区域（各 8 地标、独立资源/因果标志、键盘选路与 SVG 降级）。
-- `engine/skirmish.ts` & `web/battlefield.ts`：覆盖全部 6 大战场的地形与多敌人协同 AI / 精英怪遭遇——`canyon`（赤砂峡谷）、`magma`（天焚塔底 · 炎蜥统领）、`cloud`（云岚之巅 · 云山）、`ruins`（造化圣殿 · 妖凰圣子）、`starfield`（三千星域 · 慕骨老人）、`abyss`（天邪王座 · 天魔帝影），支持 `flame`（异火莲华十字群伤）与 `guard`（斗气护铠减伤反震）动作；`getActiveBattle` 统一解析当前活跃战斗，`b.enemy` 保持同步指向首个存活敌人以兼容单敌旧测试。
-- `data/episodes.ts`：11 个原著支线年份已配置化为强类型 `EpisodeSpec`，内置覆盖沙漠、内院、云岚、龙凰遗迹、丹塔星域与大千天域的跨事件 `causality` 钩子。
-- 当前规则版本为 `rev52`（`4.6 · 大千天域`），已冻结 `src/compat/v36.js`–`v51.js` 与对应 `tests/fixtures/` 夹具，保证全部历史存档回放不变。
-- `web/dashboard.tsx` & `web/valley.ts`：主界面仪表盘与山河图探索保持 React + PixiJS 8，寻路规则仍由 `engine/routes.ts` 提供。
+## 六区开放条件
 
-核心引擎 `src/engine/*.ts`、存档适配 `src/platform/*.ts`、`src/data/episodes.ts` 与全部 6 大区域配置（`desert`/`academy`/`jiama`/`beast`/`central`/`upper`）已迁移为严格 TypeScript。此次不迁移小程序，也未切换 Android 容器；精细 2D 骨骼动画和实时 3D 场景留作后续阶段。
+下表对应 `planningOptions(s)` 中进入随机池的条件。各区要求对应的区域状态尚未建立，年份采用游戏内纪年，区间含两端，`rank` 是内部境界索引。可从 `dist/demos/` 导入指定场景的测试存档复现。
+
+| 区域 | 触发条件 | 剧情入口 |
+| --- | --- | --- |
+| 塔戈尔沙漠 | 第 2 年，身处沙漠，尚未拥有青莲地心火 | [desert.js](../src/story/desert.js) |
+| 迦南内院 | 身处黑角域，或有外院、内院、磐门援手任一标记，或第 5–10 年且 rank ≥ 2 | [academy.js](../src/story/academy.js) |
+| 云岚圣山 | 身处加玛，或第 0–9 年 | [jiama.js](../src/story/jiama.js) |
+| 龙凰遗迹 | 身处兽域，或第 5–16 年，或 rank ≥ 3 | [beast-realm.js](../src/story/beast-realm.js) |
+| 丹塔星域 | 身处中州，或第 8–18 年，或 rank ≥ 4 | [central.js](../src/story/central.js) |
+| 大千天域 | 已进入上界、已称帝、rank ≥ 5 或年份 ≥ 10，满足任一项 | [upper-realm.js](../src/story/upper-realm.js) |
+
+## 下一步如何结算
+
+1. **生成事件**。例如 [planning.js](../src/story/planning.js) 生成 `plan` 时，会把耗时 20 日的「山河游历」放入候选池。剧情在 `yield` 处等待结果。
+2. **按权重抽取**。网页 [app.ts](../src/web/app.ts) 和小程序 [Session.advanceRandom](../src/engine/session.ts) 共同调用 [randomStep](../src/engine/random-step.ts)。[Life.peek()](../src/engine/life.ts) 已按种子抽取并缓存一个结果。即使旧事件设置了 `choose`，也直接采用这一结果。仅有一个合法去向时按该结果结算，例如丹塔星域封闭。
+3. **提交事件**。`Life.commit()` 将事件 ID 和索引写入 `trace`，更新纪事和角色状态，再恢复生成器。连续的同场景移动或战斗合并到一次点击中，战斗同时提交战果。每个内部步骤仍保留在回放中。旧存档通过 `choose(index)` 复现原有决定，后续新事件自动推进。
+4. **保存与恢复**。网页的 `afterTurn()` 更新图鉴与轮回簿并调用持久化逻辑。[save.ts](../src/platform/save.ts) 保存规则版本、单局包、轮回簿和已见内容。[vault.ts](../src/platform/vault.ts) 管理档位与备份。读档按版本选择规则，用种子、印记、前世信息和 `trace` 逐步重演，校验事件 ID、索引及随机结果。
+5. **跨世传承**。终局时网页累计世数与点数、解锁印记，保留最近八份报告。[heritage.ts](../src/engine/heritage.ts) 提取山门、弟子和继承人等信息。开启新局时 `fresh()` 取最近一份报告的回响与传承，连同玩家在终局总结中选定的印记交给当前版本的 Life。
+
+## 按改动定位代码和验证入口
+
+| 改动 | 先看哪些文件 | 验证 |
+| --- | --- | --- |
+| 安排选项与时间消耗 | story/planning.js、engine/calendar.ts、engine/run.ts | tests/planning.test.js、`npm run test:planning:web` |
+| 驿书与祖巢 | data/letters.js、story/letters.js、data/den.js、story/den.js | `npm run test:letters:web`、`npm run test:den:web` |
+| 区域探索与战斗 | data/*-atlas.ts、上表剧情入口、engine/skirmish.ts、engine/random-step.ts | 对应区域测试、`npm run test:combat:web` |
+| 结局与传承 | engine/ending.ts、engine/heritage.ts、web/view-model.ts、web/app.ts | tests/endings.test.js、tests/house.test.js |
+| 存档与回放 | engine/life.ts、platform/save.ts、platform/vault.ts、compat/ | tests/game.test.js、tests/vault.test.js、`npm run test:vault:web` |
+
+从仓库根目录运行 `npm run check` 完成类型检查、Node 测试和构建。浏览器专项测试读取构建产物，需先构建再运行。新增试玩从 [samples.js](../src/data/samples.js) 登记，由 [demos.mjs](../scripts/demos.mjs) 生成可回放存档。
+
+## 网页入口
+
+[app.ts](../src/web/app.ts) 接收点击和键盘输入。[view-model.ts](../src/web/view-model.ts) 派生角色、事件和结局信息，[dashboard.tsx](../src/web/dashboard.tsx) 显示结果与下一步。[panels.tsx](../src/web/panels.tsx) 提供人物、纪事和轮回回顾，[vault-panel.tsx](../src/web/vault-panel.tsx) 管理存档。地图、战斗和药鼎交互组件已退出网页构建入口。
 
 ## 调用路径与边界
 
-网页 `app.ts` 目前直接操作 `Life`。小程序经 `Session.view` 和 `advance` 获取可序列化的视图并提交轮次。`Life` 按种子和选择记录回放，`run.ts` 负责故事顺序，`effects.ts` 结算选项，`platform/save.ts` 选择规则版本，`vault.ts` 管理网页档位。网页和小程序尚未完全统一客户端接口。
+网页 `app.ts` 目前直接操作 `Life`。小程序经 `Session.view` 和 `advanceRandom` 获取可序列化的视图并提交轮次。`Life` 按种子和选择记录回放，`run.ts` 负责故事顺序，`effects.ts` 结算选项，`platform/save.ts` 选择规则版本，`vault.ts` 管理网页档位。网页和小程序尚未完全统一客户端接口。
 
 | 层 | 负责什么 | 允许依赖 |
 | --- | --- | --- |

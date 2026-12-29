@@ -29,7 +29,7 @@ test('upper atlas has 8 connected sites and valid specs', () => {
 });
 
 test('upper abyss boss fight and quest flow complete cleanly', () => {
-  let b = startEncounter({ rank: 9, armor: 14, power: 8, difficulty: '闲游' }, 'abyss');
+  let b = startEncounter({ rank: 9, armor: 14, power: 8 }, 'abyss');
   assert.equal(b.layout, 'abyss');
   assert.equal(b.enemies.length, 3);
   for (let i = 0; i < 48 && !b.outcome; i++) {

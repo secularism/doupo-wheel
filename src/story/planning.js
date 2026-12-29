@@ -32,9 +32,9 @@ export function planningOptions(s) {
       '连续修炼五次',
       { set: { planUntil: s.roundsLived + 5 } },
       1,
-      '沿用修炼与机缘流程，五次修炼后再安排；途中仍可处理重大抉择',
+      '潜心修炼五次，途中仍有机缘',
     ),
-    o('本轮专心修炼', { next: 'train' }, 1, '直接进入本轮修炼，下轮可重新安排'),
+    o('本轮专心修炼', { next: 'train' }, 1, '静心修炼，积累修为'),
     o('山河游历', { next: 'explore', days: 20 }, 1, '主动进入山河图，探幽后继续修炼'),
     s.herbs >= 1 &&
       s.pill >= 1 &&
@@ -45,7 +45,7 @@ export function planningOptions(s) {
         '险地探宝',
         { next: 'expedition', days: 15 },
         1,
-        '先查看本难度的收益与致命风险，再决定是否深入；可选外围采集',
+        '此行可能在外围采集，也可能深入险地',
       ),
     s.year === 2 &&
       s.region === '沙漠' &&
@@ -58,7 +58,7 @@ export function planningOptions(s) {
         '参与石漠城异火主线，准备、调查与立场影响异火归属和后来的人情',
       ),
     routeOptions(s).length > 0 &&
-      o('跨域远行', { next: 'itinerary' }, 1, '选择相邻区域，按路程耗时，年界可处理剧情或中止行程'),
+      o('跨域远行', { next: 'itinerary' }, 1, '前往相邻区域，路上可能遇到变故'),
     localPeople(s).length > 0 &&
       o('寻访当地故人', { next: 'visit' }, 1, '先选人物再启程，七日后核对行踪，按情分判定会面'),
     recipients(s).length > 0 &&
@@ -126,7 +126,7 @@ export function* planning(s, parent) {
   const beforeYear = s.year;
   const action = yield qChoice(
     'plan',
-    '安排这段人生',
+    '修行日常',
     planningOptions(s),
     parent,
     `${dateLabel(s)}。本轮可安排一次事务，随后继续修炼。炼丹需要丹术与灵草，寄信需要正向情分及2商金。`,

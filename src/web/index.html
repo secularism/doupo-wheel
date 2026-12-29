@@ -5,41 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10141e">
 <meta name="color-scheme" content="dark">
-<title>斗破苍穹 · 万世轮回 4.6 · 大千天域</title>
+<title>斗破苍穹 · 万世轮回</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
-<img id="landscape" alt="">
-<header><span>斗破苍穹　<b>万世轮回</b>　4.6</span><button id="sample">试玩</button><small id="saved">人生安排</small></header>
-<main id="surface">
-  <span id="sheet" data-theme="realm">
-    <span id="head"></span>
-    <span id="title"><span id="topic">种族</span></span>
-    <span id="answer-area"><span id="answer">？？？</span></span>
-    <span id="effect"></span>
-    <span id="toast" aria-live="polite"><small id="toastType"></small><strong id="toastTitle"></strong></span>
-    <span id="story"></span>
-    <button id="odds" hidden>查看概率</button>
-    <span id="dial" role="button" tabindex="0" aria-label="进入场景"></span>
-  </span>
-</main>
-<div class="toolbar tools"><button id="goals">机缘</button><button id="ties">天下</button><button id="auto">自动</button><button id="cycle">轮回</button><button id="files">存档</button></div>
-<div class="toolbar">
-  <button id="restart" type="button">重开</button>
-  <button id="speed" type="button">普通</button>
-  <button id="profile" type="button">人物</button>
-  <button id="journal" type="button">纪事</button>
-  <button id="collection" type="button">图鉴</button>
+<div id="surface">
+  <header>
+    <div class="brand"><span>斗破<br>苍穹</span><h1>万世轮回</h1></div>
+    <small id="saved">随机人生</small>
+  </header>
+  <main id="sheet">
+    <aside id="head" aria-label="人物近况"></aside>
+    <section id="moment" aria-label="此刻">
+      <div class="scene">
+        <div class="art"><img id="landscape" alt=""></div>
+        <div class="scene-copy" aria-live="polite">
+          <div id="topic"></div>
+          <h2 id="answer"></h2>
+          <div id="effect"></div>
+        </div>
+      </div>
+      <div class="advance">
+        <div id="upcoming"></div>
+        <button id="dial" type="button" aria-label="下一步"></button>
+      </div>
+    </section>
+    <section id="recent" aria-label="最近纪事"></section>
+    <aside id="story" aria-label="天下大势"></aside>
+  </main>
+  <nav class="toolbar" aria-label="游戏菜单">
+    <button id="profile">人物</button>
+    <button id="journal">纪事</button>
+    <button id="cycle">轮回</button>
+    <button id="files">存档</button>
+    <button id="restart">重开</button>
+  </nav>
 </div>
-<div class="modal-mask" id="choiceModal" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
-    <div class="modal-head"><h3 id="choiceTitle"></h3><button id="closeChoice" type="button">暂缓</button></div>
-    <div class="modal-scroll">
-      <p id="choiceWhy"></p>
-      <div id="choiceList"></div>
-    </div>
-  </div>
-</div>
+<div id="toast" aria-live="polite"><small id="toastType"></small><strong id="toastTitle"></strong></div>
 <div class="modal-mask" id="panel" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
     <div class="modal-head"><h2 id="panelTitle"></h2><button id="closePanel" type="button">关闭</button></div>

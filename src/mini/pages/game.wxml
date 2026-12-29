@@ -1,11 +1,23 @@
 <view class="page">
  <view class="top"><text>{{actor}}</text><text>{{saved}}</text></view>
+ <block wx:if="{{summary}}">
+  <view class="story">{{summary.kind}} · {{summary.identity}} · {{summary.realm}}</view>
+  <view class="title">{{summary.cause}}</view>
+  <view class="highlight" wx:for="{{summary.highlights}}" wx:key="*this">◆ {{item}}</view>
+  <view class="story">选择一枚印记带入下一世</view>
+  <button wx:for="{{summary.options}}" wx:key="name" data-name="{{item.name}}" bindtap="selectMark"
+    class="mark {{selected === item.name ? 'selected' : ''}}">
+    {{item.name}} · {{item.effect}}<view>{{item.source}}</view>
+  </button>
+  <button bindtap="inherit" disabled="{{!selected}}">{{selected ? '确认转生' : '请先选择一枚印记'}}</button>
+ </block>
+ <block wx:else>
+ <view wx:if="{{inherited}}" class="story">前世印记 · {{inherited}}</view>
  <view class="story">{{story}}</view>
  <view class="title">{{title}}</view>
- <view class="hint">{{why}}</view>
- <view class="dial" bindtap="spin"><canvas type="2d" id="disk" style="transform:rotate({{angle}}deg);transition-duration:{{duration}}ms"/><view class="hub">{{hub}}</view><view class="pointer">▼</view></view>
  <view class="result">{{result}}</view>
- <button wx:if="{{!choice}}" bindtap="spin" disabled="{{busy}}">{{action}}</button>
- <button class="pick" wx:for="{{choices}}" wx:key="index" data-round="{{round}}" data-index="{{item.index}}" bindtap="pick" disabled="{{busy}}">{{item.label}}<text>{{item.effect}}</text></button>
- <view class="row"><button bindtap="world">天下</button><button bindtap="profile">人物</button><button bindtap="restart" disabled="{{busy}}">重开</button></view>
+ <view class="hint">{{next}}</view>
+ <button bindtap="step" disabled="{{busy}}">{{action}}</button>
+ </block>
+ <view class="row"><button bindtap="world">天下</button><button bindtap="profile">人物</button><button wx:if="{{!summary}}" bindtap="restart" disabled="{{busy}}">重开</button></view>
 </view>

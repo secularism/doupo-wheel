@@ -1,18 +1,18 @@
 import { qChoice, q, o, buff, die } from '../engine/options.ts';
 import { need, learnt } from '../engine/stats.ts';
-export function expeditionOdds(s) {
-  const success = s.difficulty === '闲游' ? 70 : s.difficulty === '逆境' ? 45 : 55;
-  const fatal = s.difficulty === '闲游' ? 5 : s.difficulty === '逆境' ? 25 : 15;
+export function expeditionOdds() {
+  const success = 48;
+  const fatal = 22;
   return { success, fatal, wounded: 100 - success - fatal };
 }
 export function* expedition(s, parent) {
-  const odds = expeditionOdds(s);
+  const odds = expeditionOdds();
   const scout = ['百兽和鸣谱', '裂齿破罡劲', '夜渡安魂曲', '照魄剪影术', '星炬连心阵'].find((n) =>
     learnt(s, n),
   );
   const decision = yield qChoice(
     'expeditionChoice',
-    '险地 · 是否深入',
+    '险地 · 遗迹入口',
     [
       o(
         '深入遗迹争夺灵藏',
@@ -32,7 +32,7 @@ export function* expedition(s, parent) {
       o('观察退路后返回', {}, 1, '保留资源，继续本轮修炼'),
     ],
     parent,
-    '高风险高回报。进入前明确选择，免死可以抵消一次致命险情，失去后仍可遇险身亡。',
+    '遗迹深处危机四伏，免死可抵消一次致命险情。',
   );
   if (decision.f.next !== 'risk') return;
   yield q(

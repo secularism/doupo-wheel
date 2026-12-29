@@ -190,7 +190,7 @@ test('完整人生中三次赴约，凭身法救人，终章后仍能继续修�
               ? o.label.includes('踏过断桥')
               : false,
       );
-      r.choose(ix >= 0 ? ix : id === 'mode' || id === 'difficulty' ? 1 : 0);
+      r.choose(ix >= 0 ? ix : id === 'mode' ? 1 : 0);
     }
     r.commit();
     if (id === 'letterFinal') {

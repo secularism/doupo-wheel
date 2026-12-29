@@ -29,13 +29,13 @@ export async function offlineTest(browser) {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.tap('#dial');
-    await page.locator('.choice-btn').first().tap();
+    assert.equal(await page.locator('.choice-btn').count(), 0);
     await page.waitForFunction(() => localStorage.getItem('doupo.41.save'));
     await context.setOffline(true);
     await page.reload();
-    assert.match(await page.textContent('#topic'), /修行难度/);
+    assert.match(await page.textContent('#topic'), /先天命格/);
     await page.tap('#dial');
-    assert.equal(await page.locator('.choice-btn').count(), 3);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('doupo.41.save')).life.trace.length), 2);
     console.log('Mobile offline OK');
   } finally {
     await context.close();

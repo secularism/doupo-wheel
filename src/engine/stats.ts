@@ -160,14 +160,31 @@ const privilege = (s: GameState) =>
     10,
     (s.clan === '萧族' ? (s.fullBlood ? 8 : s.reverted ? 4 : 0) : s.blood || 0) + (s.lineage || 0),
   );
+// 一次完整闭关的年数。史事、限龄与寿限仍可提前打断闭关。
+const spans: Record<string, number[]> = {
+  人类: [1, 1, 1, 2, 3, 5, 8, 12, 18, 26, 38, 60],
+  萧族: [1, 1, 1, 2, 3, 5, 8, 14, 22, 30, 45, 70],
+  远古族裔: [1, 1, 2, 2, 3, 5, 8, 16, 26, 36, 54, 85],
+  蛇人族: [2, 3, 4, 6, 9, 13, 20, 30, 44, 64, 90, 130],
+  魔兽: [1, 8, 14, 22, 32, 48, 70, 105, 155, 220],
+  九幽地冥蟒: [1, 10, 16, 26, 40, 60, 88, 130, 190, 270],
+  天妖凰: [1, 12, 20, 30, 46, 68, 100, 150, 220, 320],
+  太虚古龙: [1, 15, 25, 38, 56, 82, 120, 180, 265, 380],
+};
 function stepYears(s: GameState) {
-  if (B(s)) return [0, 2, 3, 4, 6, 9, 14, 23, 38, 60][s.rank];
-  return [1, 1, 1, 2, 3, 5, 8, 12, 18, 26, 38, 60][s.rank];
+  return (spans[s.route] || spans.人类)[s.rank];
+}
+export function beastAge(route: string, rank: number) {
+  const years = spans[route];
+  return years[1] + 2 * years.slice(1, rank).reduce((total, n) => total + n, 0);
 }
 const saintWait = (s: GameState) =>
   s.emperorMark || flag(s, '古帝传承') || flag(s, '帝品雏丹') || s.clanRelic ? 12 : B(s) ? 110 : 90;
-const yearsLeft = (s: GameState) =>
-  !capRank(s) || s.emperor ? 0 : Math.max(0, saintWait(s) - (s.age! - (s.since ?? s.age!)));
+function yearsLeft(s: GameState) {
+  if (s.emperor || s.upper || s.since == null || s.age == null) return 0;
+  const wait = capRank(s) ? saintWait(s) : B(s) ? stepYears(s) * 2 : 0;
+  return Math.max(0, wait - (s.age - s.since));
+}
 const limitsName = ['斗者', '斗师', '大斗师', '斗灵', '斗王', '斗皇', '斗宗'];
 
 export {

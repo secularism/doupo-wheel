@@ -1,4 +1,5 @@
-import { oldSchool } from '../scripts/school.js';
+import { readdir, readFile, mkdir } from 'node:fs/promises';
+import { randomStep } from '../src/engine/random-step.ts';
 import { offlineTest } from './offline.mjs';
 import { CURRENT_REVISION } from '../src/engine/revision.ts';
 import { Life } from '../src/engine/life.ts';
@@ -6,6 +7,7 @@ import { decode, encode } from '../src/platform/save.ts';
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+await mkdir('test-results', { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
   const page = await browser.newPage({
@@ -26,35 +28,26 @@ try {
   await shot('desktop');
   await page.focus('#dial');
   await page.keyboard.press('Space');
-  assert.equal(await page.locator('.choice-btn').count(), 5);
-  await page.keyboard.press('Escape');
+  assert.equal((await saved()).life.trace.length, 1);
+  assert.equal(await page.locator('#choiceModal,.choice-btn,canvas').count(), 0);
   await page.keyboard.press('Enter');
-  for (let i = 0; i < 4; i++) {
-    if (i) await page.click('#dial');
-    await page.locator('.choice-btn').first().click();
-    await page.waitForFunction(
-      (n) => JSON.parse(localStorage.getItem('doupo.41.save'))?.life.trace.length === n,
-      i + 1,
-    );
+  assert.equal((await saved()).life.trace.length, 2);
+  const next = page.getByRole('button', { name: '下一步', exact: true });
+  for (let i = 3; i <= 5; i++) {
+    await next.click();
+    assert.equal((await saved()).life.trace.length, i);
   }
-  await page.click('#dial');
-  await page.waitForFunction(
-    () => JSON.parse(localStorage.getItem('doupo.41.save')).life.trace.length === 5,
-  );
   const data = await saved();
   await page.reload();
   assert.deepEqual(await saved(), data);
-  await page.click('#speed');
-  await page.click('#speed');
-  await page.click('#auto');
-  await page.getByText('到终局，仅停在自主选择').click();
-  await page.waitForSelector('#choiceModal');
-  assert.equal(await page.textContent('#auto'), '自动');
-  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
   await shot('phone');
   for (const id of ['goals', 'profile', 'journal', 'cycle', 'collection', 'ties']) {
-    await page.click('#' + id);
+    const subPanel = { goals: '机缘', collection: '图鉴', ties: '天下' }[id];
+    if (subPanel) {
+      await page.click('#cycle');
+      await page.getByRole('button', { name: subPanel, exact: true }).click();
+    } else await page.click('#' + id);
     await page.waitForSelector('#panel');
     if (id === 'ties') {
       assert.equal(await page.locator('.atlas [aria-current]').count(), 1);
@@ -83,7 +76,9 @@ try {
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('doupo.41.save')).rev === 36);
   await page.reload();
   assert.match(await page.textContent('#topic'), /三年之约/);
-  await page.click('#ties');
+  await next.click();
+  assert.equal((await saved()).rev, 36);
+  await page.click('#cycle');
   await page.click('#closePanel');
   const legacy = decode(JSON.stringify(await saved()));
   while (!legacy.run.state.ended) {
@@ -97,149 +92,122 @@ try {
     encode(legacy.run, legacy.book, legacy.seen),
   );
   await page.reload();
+  await page.click('#closePanel');
+  await page.click('#cycle');
+  await page.getByText('查看此生', { exact: true }).click();
   assert.equal(await page.textContent('#panelTitle'), '此生终章');
+  await page.locator('.ending summary').click();
   await page.locator('#panelBody img').evaluate((img) => img.decode());
   await page.click('#closePanel');
-  await page.click('#restart');
+  await page.click('#dial');
+  const marks = page.locator('.inherit-options button');
+  const confirm = page.locator('.inherit-footer button');
+  assert.equal(await confirm.isDisabled(), true);
+  await marks.first().click();
+  await confirm.click();
   assert.equal((await saved()).rev, CURRENT_REVISION);
   assert.deepEqual((await saved()).life.trace, []);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click('#collection');
-  await page.getByText('碧落鼎', { exact: true }).click();
-  const vessel = page.locator('.vessel');
-  const first = await vessel.evaluate((c) => c.toDataURL());
-  await vessel.press('ArrowRight');
-  assert.notEqual(first, await vessel.evaluate((c) => c.toDataURL()));
-  await shot('vessel');
-  const run = new Life(1);
-  while (!run.state.ended && run.peek().slot.id !== 'camp') {
-    const p = run.peek();
-    if (p.slot.choose) run.choose(p.slot.id === 'mode' ? 1 : 0);
-    run.commit();
+  const group = process.argv[2];
+  const prefix = { planning: 'plan', feedback: 'craft' }[group] || group;
+  const files = (await readdir('dist/demos')).filter((name) => {
+    if (!name.endsWith('.json')) return false;
+    if (group === 'combat') return name.endsWith('Combat.json');
+    return !prefix || name.startsWith(prefix);
+  });
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const text = await readFile('dist/demos/' + file, 'utf8');
+    const { run } = decode(text);
+    await page.evaluate((raw) => localStorage.setItem('doupo.41.save', raw), text);
+    await page.reload();
+    assert.deepEqual((await saved()).life, run.pack());
+    const initial = run.peek().slot;
+    assert.equal(await page.textContent('#topic'), initial.title);
+    const result = randomStep(run);
+    await next.click();
+    assert.equal(await page.locator('[role=dialog]:visible,canvas').count(), 0, file);
+    assert.equal(await page.textContent('#answer'), result.options[result.index].option.label, file);
+    assert.deepEqual((await saved()).life, run.pack(), file);
+    if (initial.scene?.type === 'combat') assert.equal(result.slot.id, initial.id + 'Result');
+    await page.reload();
+    assert.deepEqual(decode(JSON.stringify(await saved())).run.state, run.state, file);
   }
-  assert.equal(run.peek().slot.id, 'camp');
-  const campSave = encode(run, (await saved()).book, []);
-  await page.evaluate((text) => localStorage.setItem('doupo.41.save', text), campSave);
+  console.log('Random scenes OK', files.length);
+  const dragon = new Life(10);
+  while (dragon.peek()?.slot.id !== 'peril' && !dragon.state.ended) randomStep(dragon);
+  await page.evaluate((raw) => localStorage.setItem('doupo.41.save', raw), encode(dragon, data.book, []));
+  await page.setViewportSize({ width: 744, height: 836 });
   await page.reload();
-  await page.click('#dial');
-  const campBefore = Life.restore((await saved()).life).state.herbs;
-  await page.getByText('采集灵草', { exact: true }).click();
-  assert.equal(Life.restore((await saved()).life).state.herbs, campBefore + 2);
-  assert.equal(await page.locator('#choiceModal:not([hidden])').count(), 0);
-  await page.evaluate((text) => localStorage.setItem('doupo.41.save', text), campSave);
+  assert.match(await page.textContent('#upcoming'), /陨落风险 16.0%/);
+  assert.match(await page.textContent('.training'), /180 年/);
+  assert.ok((await page.locator('#head').boundingBox()).x > (await page.locator('#moment').boundingBox()).x);
+  await next.click();
+  assert.equal(await page.textContent('.events li:first-child strong'), await page.textContent('#answer'));
+  await shot('peril-desktop');
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await shot('peril-mobile');
+  const actor = new Life(1);
+  const start = encode(actor, data.book, []);
+  await page.evaluate((raw) => localStorage.setItem('doupo.41.save', raw), start);
   await page.reload();
-  await page.click('#dial');
-  await page.getByText('展开山河图', { exact: true }).click();
-  await page.locator('.valley').waitFor();
-  await page.locator('.valley').press('ArrowRight');
-  await page.getByText('前方山势陡峭，请绕行').waitFor();
-  const mapState = async () => Life.restore((await saved()).life);
-  assert.equal(await page.locator('.sideQuest').count(), 3);
-  const start = await mapState();
-  await page.locator('.sideQuest').first().click();
-  await page.locator('.valley').press('Enter');
-  await page.getByText('帮忙捞起药箱', { exact: true }).waitFor();
-  assert.equal((await mapState()).count, start.count + 1);
-  assert.equal((await mapState()).peek().slot.id, 'roadEvent');
+  let steps = 0;
+  while (!actor.state.ended) {
+    randomStep(actor);
+    steps++;
+  }
+  await next.evaluate((button, count) => {
+    for (let i = 0; i < count; i++) button.click();
+  }, steps);
+  assert.deepEqual((await saved()).life, actor.pack());
+  assert.equal((await saved()).book.lives, 1);
+  assert.equal(await page.textContent('#sceneTitle'), '再入轮回');
+  await shot('ending-phone');
+  await marks.getByText('兽魂', { exact: true }).click();
+  await confirm.click();
+  assert.equal((await saved()).life.mark, '兽魂');
+  assert.equal((await saved()).book.lives, 1);
+  assert.deepEqual((await saved()).life.trace, []);
+  const dead = new Life(169);
+  while (!dead.state.ended) randomStep(dead);
+  assert.ok(dead.state.dead);
+  const beforeDeath = dead.pack();
+  beforeDeath.trace.pop();
+  const checkpoint = encode(Life.restore(beforeDeath), data.book, []);
+  await page.evaluate((raw) => localStorage.setItem('doupo.41.save', raw), checkpoint);
   await page.reload();
-  await page.click('#dial');
-  await page.getByText('帮忙捞起药箱', { exact: true }).click();
-  await page.locator('.valley').waitFor();
-  assert.equal((await mapState()).count, start.count + 2);
-  assert.equal((await mapState()).state.herbs, start.state.herbs + 2);
+  await next.click();
+  assert.equal(await page.textContent('.ending-hero h3'), '异火焚身');
+  assert.equal(await confirm.isDisabled(), true);
+  const completed = await saved();
+  await marks.first().click();
+  assert.deepEqual(await saved(), completed);
   await page.reload();
-  await page.click('#dial');
-  assert.equal(await page.locator('.sideQuest').count(), 2);
-  await page.locator('.landmark').first().click();
-  await shot('map');
-  await page.locator('.valley').press('Enter');
-  const mapRun = await mapState();
-  assert.deepEqual(mapRun.state.visited, ['药谷']);
-  assert.equal(mapRun.peek().slot.id, 'trailRoll');
-  mapRun.commit();
-  await page.click('#dial');
-  assert.deepEqual((await mapState()).trace, mapRun.trace);
-  await page.click('#ties');
-  await page.getByText('故人行迹 · 年度推演').waitFor();
-  await shot('world');
-  const complete = oldSchool();
-  const beforeEnd = complete.pack();
-  const last = beforeEnd.trace.pop();
-  const prior = Life.restore(beforeEnd);
-  await page.evaluate(
-    (text) => localStorage.setItem('doupo.41.save', text),
-    encode(prior, (await saved()).book, []),
-  );
-  await page.reload();
-  await page.click('#dial');
-  await page.locator('.choice-btn').nth(last[1]).click();
-  await page.getByText('留给下一世').waitFor();
+  assert.deepEqual(await saved(), completed);
+  assert.equal(await confirm.isDisabled(), true);
   await page.click('#closePanel');
   await page.click('#restart');
-  const next = await saved();
-  assert.equal(next.life.ancestry.heir, '山村少年');
-  const child = new Life(1, '', next.life.past, next.life.ancestry);
-  while (!child.state.ended && child.peek().slot.id !== 'homecoming') {
-    const p = child.peek();
-    if (p.slot.choose) child.choose(p.slot.id === 'mode' ? 1 : 0);
-    child.commit();
-  }
-  await page.evaluate(
-    (text) => localStorage.setItem('doupo.41.save', text),
-    encode(child, next.book, []),
-  );
+  assert.deepEqual(await saved(), completed);
+  await marks.first().click();
+  await marks.getByText('丹心', { exact: true }).click();
+  assert.equal(await page.locator('.inherit-options [aria-pressed=true]').count(), 1);
+  await shot('inheritance-phone');
+  await confirm.click();
+  const inherited = await saved();
+  assert.equal(inherited.life.mark, '丹心');
+  assert.equal(inherited.life.past, dead.state.ending);
+  assert.deepEqual(inherited.life.ancestry, completed.book.history[0].ancestry);
+  assert.deepEqual(inherited.book, completed.book);
+  assert.equal(Life.restore(inherited.life).state.sense, 2);
+  assert.equal(Life.restore(inherited.life).state.armor, 0);
   await page.reload();
-  await page.click('#dial');
-  await page.getByText('重开旧山门').waitFor();
-  await shot('heritage');
-  await page.getByText('重开旧山门').click();
-  await page.waitForSelector('#dial[aria-disabled=false]');
-  assert.equal(Life.restore((await saved()).life).state.sect, 1);
-  for (const name of ['summons', 'assembly', 'vote', 'homecoming', 'explore', 'craft', 'council']) {
-    await page.reload();
-    await page.click('#files');
-    const file = page.waitForEvent('filechooser');
-    await page.getByText('导入存档', { exact: true }).click();
-    await (await file).setFiles(`dist/demos/${name}.json`);
-    await page.getByRole('button', { name: '确认载入并备份', exact: true }).click();
-    const expected = JSON.parse(
-      await (await import('node:fs/promises')).readFile(`dist/demos/${name}.json`, 'utf8'),
-    );
-    await page.waitForFunction(
-      (count) => JSON.parse(localStorage.getItem('doupo.41.save')).life.trace.length === count,
-      expected.life.trace.length,
-    );
-    assert.deepEqual((await saved()).life, expected.life);
-    await page.reload();
-    assert.ok(
-      (await page.textContent('#topic')).includes(Life.restore(expected.life).peek().slot.title),
-    );
-    console.log('import OK', name);
-  }
-  const storage = () =>
-    page.evaluate(() => [
-      localStorage.getItem('doupo.41.save'),
-      localStorage.getItem('doupo3.collection'),
-    ]);
-  const before = await storage();
-  await page.click('#sample');
-  await shot('samples');
-  await page.locator('.samples button').first().click();
-  await page.getByText('留下抄录散卷').waitFor();
-  await shot('snow');
-  await page.getByText('留下抄录散卷').click();
-  await page.waitForSelector('#dial[aria-disabled=false]');
-  await page.click('#ties');
-  await page.getByText('旧门宗谱').waitFor();
-  await shot('house');
-  await page.click('#closePanel');
-  await page.click('#sample');
-  await page.getByRole('button', { name: '返回原进度' }).click();
-  assert.deepEqual(await storage(), before);
-  assert.match(await page.textContent('#topic'), /天府急令/);
+  assert.deepEqual(await saved(), inherited);
+  await next.click();
+  assert.equal((await saved()).life.trace.length, 1);
   await offlineTest(browser);
   assert.deepEqual(errors, []);
-  console.log('Edge OK: keyboard, direct actions, save, auto, panels, mobile, legacy, restart');
+  console.log('Edge OK: keyboard, random steps, save, panels, mobile, legacy, rebirth');
 } finally {
   await browser.close();
 }

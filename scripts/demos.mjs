@@ -96,7 +96,7 @@ for (let seed = 0; seed <= 5000 && wanted.size; seed++) {
   }
 }
 assert.equal(wanted.size, 0);
-const wild = new Life(2);
+const wild = new Life(1);
 while (wild.peek().slot.id !== 'plan') {
   if (wild.peek().slot.choose) wild.choose(0);
   wild.commit();

@@ -21,17 +21,13 @@ export interface MilestoneSnapshot {
 export interface UxDeps {
   byId(id: string): HTMLElement;
   face: HTMLElement;
-  isTrial(): boolean;
   getLife(): WheelLifeLike;
   getRules(): WebRules;
-  stopAuto(): void;
-  clearChoiceScene(): void;
   clearPanelScene(): void;
 }
 
 export function createUxController(deps: UxDeps) {
   const { byId, face } = deps;
-  let speedIndex = 0;
   let toastTimer = 0;
   let logs: string[] = [];
   let seen = new Set<string>();
@@ -45,7 +41,6 @@ export function createUxController(deps: UxDeps) {
 
   const save = () => {
     try {
-      if (deps.isTrial()) return;
       store.setItem('doupo3.collection', JSON.stringify([...seen]));
     } catch {
       /* 存储受限时不影响游玩。 */
@@ -58,7 +53,6 @@ export function createUxController(deps: UxDeps) {
   }
 
   function toast(kind: string, title: string, ms = 1600) {
-    if (speedIndex === 2) return;
     window.clearTimeout(toastTimer);
     byId('toastType').textContent = kind;
     byId('toastTitle').textContent = title;
@@ -124,7 +118,7 @@ export function createUxController(deps: UxDeps) {
       (s.upperRank ?? -1) > (before.upperRank ?? -1) ||
       (s.rank > before.rank && [1, 3, 5, 6, 7, 8, 10, 11].includes(s.rank));
     if (s.ended) {
-      toast('人生终章', s.ending || '尘埃落定', 2400);
+      hideToast();
     } else if (fire) {
       toast('异火收服', fire, 2000);
     } else if (majorRank) {
@@ -138,7 +132,7 @@ export function createUxController(deps: UxDeps) {
     }
   }
 
-  function openModal(id: 'panel' | 'choiceModal') {
+  function openModal(id: 'panel') {
     const modal = byId(id);
     modal.hidden = false;
     const scroller = modal.querySelector('.modal-scroll');
@@ -146,48 +140,33 @@ export function createUxController(deps: UxDeps) {
     modal.querySelector('button')?.focus();
   }
 
-  function closeModal(id: 'panel' | 'choiceModal') {
+  function closeModal(id: 'panel') {
     const modal = byId(id);
     if (!modal.hidden) {
       modal.hidden = true;
-      if (id === 'choiceModal') deps.clearChoiceScene();
-      if (id === 'panel') deps.clearPanelScene();
+      deps.clearPanelScene();
       face.focus();
     }
   }
 
-  byId('speed').onclick = () => {
-    speedIndex = (speedIndex + 1) % 3;
-    byId('speed').textContent = ['普通', '快速', '极速'][speedIndex];
-  };
   byId('closePanel').onclick = () => closeModal('panel');
   byId('panel').addEventListener('click', (e) => {
     if (e.target === byId('panel')) closeModal('panel');
   });
-  byId('closeChoice').onclick = () => closeModal('choiceModal');
-  byId('choiceModal').addEventListener('click', (e) => {
-    if (e.target === byId('choiceModal')) closeModal('choiceModal');
-  });
-
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      deps.stopAuto();
       closeModal('panel');
-      closeModal('choiceModal');
       face.focus();
     }
   });
 
-  for (const id of ['panel', 'choiceModal'] as const) {
-    const node = byId(id);
-    node
-      .querySelector('[role=dialog]')
-      ?.setAttribute('aria-labelledby', id === 'panel' ? 'panelTitle' : 'choiceTitle');
+  {
+    const node = byId('panel');
     node.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const buttons = node.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)',
-      );
+      const buttons = Array.from(node.querySelectorAll<HTMLElement>(
+        'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary',
+      )).filter((item) => item.getClientRects().length);
       if (!buttons.length) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
@@ -217,11 +196,9 @@ export function createUxController(deps: UxDeps) {
     reset() {
       hideToast();
       closeModal('panel');
-      closeModal('choiceModal');
       logs = [];
       lastTheme = '';
     },
-    speed: () => [1, 3, 1000][speedIndex],
-    modalOpen: () => !byId('choiceModal').hidden || !byId('panel').hidden,
+    modalOpen: () => !byId('panel').hidden,
   };
 }

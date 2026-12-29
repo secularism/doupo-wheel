@@ -42,10 +42,10 @@ function* beginPath(s, parent) {
   });
   yield qChoice(
     'pathStart',
-    B(s) ? '选择栖身之地' : '选择修炼去处',
+    B(s) ? '栖身之地' : '修炼去处',
     opts,
     parent,
-    '【关键抉择】自主决定本世修行路线，声望可换身份与专属传承',
+    '修行路线随缘而定，声望可换身份与专属传承',
   );
 }
 function* pathRise(s, parent) {

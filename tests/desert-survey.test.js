@@ -150,13 +150,10 @@ test('alpha2 saves keep exact frozen desert menus in both web and Session', () =
   assert.equal(new Session().save().rulesRevision, CURRENT_REVISION);
 });
 test('current investigation saves restore every action and expose identical client choices', () => {
-  const prior = JSON.parse(readFileSync('tests/fixtures/v43.json', 'utf8')).life;
-  const l = new Life(prior.seed, prior.mark, prior.past);
-  for (const [id, index] of prior.trace) {
+  const l = new Life(0);
+  while (l.peek()?.slot.id !== 'desertSurvey' && !l.state.ended && l.count < 65) {
     const p = l.peek();
-    if (id === 'desertScout') break;
-    assert.equal(p.slot.id, id);
-    if (p.slot.choose) l.choose(index);
+    if (p.slot.choose) l.choose(['mode', 'journey', 'desertPrepare'].includes(p.slot.id) ? 1 : 0);
     l.commit();
   }
   assert.equal(l.peek().slot.id, 'desertSurvey');

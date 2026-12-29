@@ -32,7 +32,7 @@ test('jiama atlas has 8 connected sites and unique specs', () => {
 });
 
 test('jiama cloud boss fight and quest complete cleanly', () => {
-  let b = startEncounter({ rank: 6, armor: 8, power: 4, difficulty: '闲游' }, 'cloud');
+  let b = startEncounter({ rank: 6, armor: 8, power: 4 }, 'cloud');
   assert.equal(b.layout, 'cloud');
   assert.equal(b.enemies.length, 3);
   for (let i = 0; i < 48 && !b.outcome; i++) {
